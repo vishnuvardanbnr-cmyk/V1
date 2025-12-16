@@ -43,7 +43,7 @@ export function PinModal() {
   const [pin, setPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
   const [step, setStep] = useState<"enter" | "confirm">("enter");
-  const [pinLength, setPinLength] = useState(6);
+  const [pinLength, setPinLength] = useState(walletMode === "soft_wallet" ? 5 : 6);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [showResetConfirm, setShowResetConfirm] = useState(false);
@@ -400,22 +400,24 @@ export function PinModal() {
           </div>
         )}
 
-        <div className="flex justify-center gap-2 py-2">
-          {[4, 5, 6].map((len) => (
-            <Button
-              key={len}
-              variant={pinLength === len ? "default" : "outline"}
-              size="sm"
-              onClick={() => {
-                setPinLength(len);
-                setPin("");
-              }}
-              data-testid={`button-pin-length-${len}`}
-            >
-              {len} digits
-            </Button>
-          ))}
-        </div>
+        {walletMode === "hard_wallet" && (
+          <div className="flex justify-center gap-2 py-2">
+            {[4, 5, 6].map((len) => (
+              <Button
+                key={len}
+                variant={pinLength === len ? "default" : "outline"}
+                size="sm"
+                onClick={() => {
+                  setPinLength(len);
+                  setPin("");
+                }}
+                data-testid={`button-pin-length-${len}`}
+              >
+                {len} digits
+              </Button>
+            ))}
+          </div>
+        )}
 
         <div className="flex justify-center gap-3 py-6">
           {Array.from({ length: maxLength }).map((_, i) => (
