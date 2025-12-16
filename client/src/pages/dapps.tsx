@@ -325,27 +325,6 @@ export default function DApps() {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <Button
-            variant="default"
-            size="icon"
-            onClick={() => setShowWcDialog(true)}
-            data-testid="button-walletconnect-main"
-          >
-            <QrCode className="h-4 w-4" />
-          </Button>
-
-          {sessions.length > 0 && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setShowSessionsDialog(true)}
-              data-testid="button-sessions"
-            >
-              <Badge variant="secondary" className="h-5 w-5 p-0 flex items-center justify-center text-[10px]">
-                {sessions.length}
-              </Badge>
-            </Button>
-          )}
         </div>
       </div>
 
