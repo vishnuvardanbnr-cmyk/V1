@@ -10,6 +10,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { HardwareStatus } from "@/components/hardware-status";
 import { PinModal } from "@/components/pin-modal";
+import { MobileFooter } from "@/components/mobile-footer";
 
 import Dashboard from "@/pages/dashboard";
 import Transfer from "@/pages/transfer";
@@ -63,11 +64,12 @@ function App() {
                       <ThemeToggle />
                     </div>
                   </header>
-                  <main className="flex-1 overflow-auto">
+                  <main className="flex-1 overflow-auto pb-28 md:pb-0">
                     <Router />
                   </main>
                 </div>
               </div>
+              <MobileFooter />
             </SidebarProvider>
             <PinModal />
             <Toaster />
