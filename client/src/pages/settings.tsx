@@ -11,6 +11,9 @@ import {
   Smartphone,
   Trash2,
   CheckCircle,
+  Sun,
+  Moon,
+  Palette,
 } from "lucide-react";
 import { BackButton } from "@/components/back-button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -37,6 +40,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useWallet } from "@/lib/wallet-context";
+import { useTheme } from "@/lib/theme-context";
 import { useToast } from "@/hooks/use-toast";
 import { HardwareStatusCard } from "@/components/hardware-status";
 import { hardwareWallet } from "@/lib/hardware-wallet";
@@ -45,6 +49,7 @@ import { clientStorage } from "@/lib/client-storage";
 
 export default function Settings() {
   const { isUnlocked, hardwareState, walletMode, setShowPinModal, setPinAction, lockWallet, disconnectDevice } = useWallet();
+  const { theme, setTheme } = useTheme();
   const { toast } = useToast();
   
   const [showSeedPhrase, setShowSeedPhrase] = useState(false);
@@ -293,6 +298,38 @@ export default function Settings() {
               <Badge className="bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20">
                 {hardwareState.status === "unlocked" ? "Unlocked" : "Connected"}
               </Badge>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Palette className="h-5 w-5" />
+              Appearance
+            </CardTitle>
+            <CardDescription>Customize how your wallet looks</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                {theme === "dark" ? (
+                  <Moon className="h-5 w-5 text-muted-foreground" />
+                ) : (
+                  <Sun className="h-5 w-5 text-muted-foreground" />
+                )}
+                <div>
+                  <p className="font-medium">Dark Mode</p>
+                  <p className="text-sm text-muted-foreground">
+                    {theme === "dark" ? "Dark theme is enabled" : "Light theme is enabled"}
+                  </p>
+                </div>
+              </div>
+              <Switch
+                checked={theme === "dark"}
+                onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}
+                data-testid="switch-dark-mode"
+              />
             </div>
           </CardContent>
         </Card>
