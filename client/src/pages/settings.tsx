@@ -284,8 +284,7 @@ export default function Settings() {
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted-foreground">Type</span>
               <Badge variant="secondary">
-                {hardwareState.type === "ledger" ? "Ledger" : 
-                 hardwareState.type === "raspberry_pi" ? "Raspberry Pi" : "Simulated"}
+                {walletMode === "soft_wallet" ? "Soft Wallet" : "Hard Wallet"}
               </Badge>
             </div>
             <Separator />
