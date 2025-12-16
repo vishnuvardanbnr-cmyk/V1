@@ -318,39 +318,43 @@ export default function Settings() {
               </Button>
             </div>
             
-            <Separator />
-            
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">Auto-Lock Timer</p>
-                <p className="text-sm text-muted-foreground">Automatically lock wallet after inactivity</p>
-              </div>
-              <Select value={autoLockTime} onValueChange={handleAutoLockChange}>
-                <SelectTrigger className="w-[140px]" data-testid="select-auto-lock">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="1">1 minute</SelectItem>
-                  <SelectItem value="5">5 minutes</SelectItem>
-                  <SelectItem value="15">15 minutes</SelectItem>
-                  <SelectItem value="30">30 minutes</SelectItem>
-                  <SelectItem value="never">Never</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            {walletMode !== "soft_wallet" && (
+              <>
+                <Separator />
+                
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="font-medium">Auto-Lock Timer</p>
+                    <p className="text-sm text-muted-foreground">Automatically lock wallet after inactivity</p>
+                  </div>
+                  <Select value={autoLockTime} onValueChange={handleAutoLockChange}>
+                    <SelectTrigger className="w-[140px]" data-testid="select-auto-lock">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="1">1 minute</SelectItem>
+                      <SelectItem value="5">5 minutes</SelectItem>
+                      <SelectItem value="15">15 minutes</SelectItem>
+                      <SelectItem value="30">30 minutes</SelectItem>
+                      <SelectItem value="never">Never</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
 
-            <Separator />
+                <Separator />
 
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">Lock Wallet Now</p>
-                <p className="text-sm text-muted-foreground">Require PIN to access wallet again</p>
-              </div>
-              <Button variant="outline" onClick={lockWallet} data-testid="button-lock-now">
-                <Lock className="mr-2 h-4 w-4" />
-                Lock
-              </Button>
-            </div>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="font-medium">Lock Wallet Now</p>
+                    <p className="text-sm text-muted-foreground">Require PIN to access wallet again</p>
+                  </div>
+                  <Button variant="outline" onClick={lockWallet} data-testid="button-lock-now">
+                    <Lock className="mr-2 h-4 w-4" />
+                    Lock
+                  </Button>
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
 
