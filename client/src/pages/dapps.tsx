@@ -285,21 +285,23 @@ export default function DApps() {
           
           <div className="space-y-2 max-h-64 overflow-auto">
             {chainWallets.length > 0 ? (
-              chainWallets.map((wallet) => {
+              chainWallets.map((wallet, index) => {
                 const chain = chains.find(c => c.id === wallet.chainId);
                 if (!chain) return null;
+                
+                const walletName = wallet.label || `${chain.name} Wallet${chainWallets.length > 1 ? ` ${index + 1}` : ''}`;
                 
                 return (
                   <Button
                     key={wallet.id}
                     variant={wallet.address === connectedWallet ? "default" : "outline"}
                     className="w-full justify-start gap-3 h-auto py-3"
-                    onClick={() => handleWalletSelect(wallet.address, chain.name)}
+                    onClick={() => handleWalletSelect(wallet.address, walletName)}
                     data-testid={`select-wallet-${chain.symbol.toLowerCase()}`}
                   >
                     <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="sm" />
                     <div className="flex-1 text-left">
-                      <div className="font-medium">{wallet.label || chain.name}</div>
+                      <div className="font-medium">{walletName}</div>
                       <div className="text-xs text-muted-foreground font-mono">
                         {wallet.address.slice(0, 8)}...{wallet.address.slice(-6)}
                       </div>
