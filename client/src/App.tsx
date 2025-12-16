@@ -3,7 +3,8 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { SidebarProvider } from "@/components/ui/sidebar";
+import { Shield } from "lucide-react";
 import { ThemeProvider } from "@/lib/theme-context";
 import { WalletProvider } from "@/lib/wallet-context";
 import { AppSidebar } from "@/components/app-sidebar";
@@ -58,7 +59,10 @@ function App() {
                 <AppSidebar />
                 <div className="flex flex-1 flex-col overflow-hidden">
                   <header className="flex h-14 items-center justify-between gap-4 border-b border-border px-4">
-                    <SidebarTrigger data-testid="button-sidebar-toggle" />
+                    <div className="flex items-center gap-2">
+                      <Shield className="h-5 w-5 text-primary" />
+                      <span className="font-semibold text-lg">VaultKey</span>
+                    </div>
                     <div className="flex items-center gap-2">
                       <HardwareStatus />
                       <ThemeToggle />

@@ -556,33 +556,36 @@ export default function Settings() {
           </Card>
         )}
 
-        <Card className="border-destructive/50">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-destructive">
-              <Trash2 className="h-5 w-5" />
-              Danger Zone
-            </CardTitle>
-            <CardDescription>Irreversible actions that affect your wallet</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">Delete Wallet</p>
-                <p className="text-sm text-muted-foreground">
-                  Remove all wallet data. Requires PIN confirmation.
-                </p>
+        {/* Danger Zone - Hidden for soft wallet, can be enabled later if needed */}
+        {walletMode !== "soft_wallet" && (
+          <Card className="border-destructive/50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-destructive">
+                <Trash2 className="h-5 w-5" />
+                Danger Zone
+              </CardTitle>
+              <CardDescription>Irreversible actions that affect your wallet</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-medium">Delete Wallet</p>
+                  <p className="text-sm text-muted-foreground">
+                    Remove all wallet data. Requires PIN confirmation.
+                  </p>
+                </div>
+                <Button 
+                  variant="destructive" 
+                  onClick={() => setShowResetDialog(true)}
+                  data-testid="button-delete-wallet"
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete Wallet
+                </Button>
               </div>
-              <Button 
-                variant="destructive" 
-                onClick={() => setShowResetDialog(true)}
-                data-testid="button-delete-wallet"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete Wallet
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       <Dialog open={showResetDialog} onOpenChange={(open) => {
