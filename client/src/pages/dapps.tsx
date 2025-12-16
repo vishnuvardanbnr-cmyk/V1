@@ -1,10 +1,8 @@
-import { useState, useEffect, useRef } from "react";
-import { Link2, Link2Off, QrCode, ExternalLink, Loader2, AlertCircle, Check, X, Shield, Globe, RefreshCw, Home, ChevronDown } from "lucide-react";
+import { useState } from "react";
+import { ExternalLink, Globe, Wallet, ChevronRight } from "lucide-react";
 import { BackButton } from "@/components/back-button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -13,263 +11,111 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { useWallet } from "@/lib/wallet-context";
-import { walletConnectService, type DAppSession, type PendingRequest, type SessionProposal } from "@/lib/walletconnect-service";
 import { HardwareStatusCard } from "@/components/hardware-status";
 import { ChainIcon } from "@/components/chain-icon";
 import { DEFAULT_CHAINS } from "@shared/schema";
 
 const EVM_CHAINS = DEFAULT_CHAINS.filter(c => c.chainId > 0);
 
-function truncateAddress(address: string): string {
-  if (!address) return "";
-  const parts = address.split(":");
-  const addr = parts[parts.length - 1];
-  return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
+interface DAppInfo {
+  name: string;
+  url: string;
+  description: string;
+  category: string;
+  chains: string[];
 }
+
+const POPULAR_DAPPS: DAppInfo[] = [
+  { 
+    name: "PancakeSwap", 
+    url: "https://pancakeswap.finance/", 
+    description: "Trade, earn, and win crypto",
+    category: "DEX",
+    chains: ["BNB", "ETH"]
+  },
+  { 
+    name: "Uniswap", 
+    url: "https://app.uniswap.org/", 
+    description: "Swap tokens on Ethereum",
+    category: "DEX",
+    chains: ["ETH", "MATIC", "ARB"]
+  },
+  { 
+    name: "Aave", 
+    url: "https://app.aave.com/", 
+    description: "Decentralized lending protocol",
+    category: "Lending",
+    chains: ["ETH", "MATIC", "AVAX"]
+  },
+  { 
+    name: "1inch", 
+    url: "https://app.1inch.io/", 
+    description: "DEX aggregator for best rates",
+    category: "DEX",
+    chains: ["ETH", "BNB", "MATIC"]
+  },
+  { 
+    name: "OpenSea", 
+    url: "https://opensea.io/", 
+    description: "NFT marketplace",
+    category: "NFT",
+    chains: ["ETH", "MATIC"]
+  },
+  { 
+    name: "SunSwap", 
+    url: "https://sunswap.com/", 
+    description: "TRON DEX platform",
+    category: "DEX",
+    chains: ["TRX"]
+  },
+];
 
 export default function DApps() {
   const { isConnected, isUnlocked, wallets, chains } = useWallet();
   const { toast } = useToast();
   
-  const [sessions, setSessions] = useState<DAppSession[]>([]);
-  const [wcUri, setWcUri] = useState("");
-  const [isConnecting, setIsConnecting] = useState(false);
-  const [pendingRequest, setPendingRequest] = useState<PendingRequest | null>(null);
-  const [pendingProposal, setPendingProposal] = useState<SessionProposal | null>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [isInitialized, setIsInitialized] = useState(false);
-  const [showWcDialog, setShowWcDialog] = useState(false);
-  const [showSessionsDialog, setShowSessionsDialog] = useState(false);
+  const [showWalletSelector, setShowWalletSelector] = useState(false);
+  const [selectedDApp, setSelectedDApp] = useState<DAppInfo | null>(null);
 
-  const [url, setUrl] = useState("");
-  const [currentUrl, setCurrentUrl] = useState("");
-  const [selectedChainId, setSelectedChainId] = useState<number>(1);
-  const [isLoading, setIsLoading] = useState(false);
-  const [iframeError, setIframeError] = useState(false);
-  const iframeRef = useRef<HTMLIFrameElement>(null);
-
-  const userAddress = wallets.length > 0 ? wallets[0].address : null;
-  const selectedChain = EVM_CHAINS.find(c => c.chainId === selectedChainId) || EVM_CHAINS[0];
-  const currentWallet = wallets.find(w => {
+  // Get wallets grouped by chain
+  const evmWallets = wallets.filter(w => {
     const chain = chains.find(c => c.id === w.chainId);
-    return chain?.chainId === selectedChainId;
-  }) || wallets[0];
+    return chain && chain.chainId > 0;
+  });
 
-  const popularDapps = [
-    { name: "PancakeSwap", url: "https://pancakeswap.finance/" },
-    { name: "Uniswap", url: "https://app.uniswap.org/" },
-    { name: "Aave", url: "https://app.aave.com/" },
-    { name: "1inch", url: "https://app.1inch.io/" },
-  ];
-
-  useEffect(() => {
-    if (!isConnected || !isUnlocked) return;
-
-    walletConnectService.init().then(() => {
-      setIsInitialized(true);
-      setSessions(walletConnectService.getSessions());
-    });
-
-    const unsubRequest = walletConnectService.onSessionRequest((request) => {
-      setPendingRequest(request);
-    });
-
-    const unsubProposal = walletConnectService.onSessionProposal((proposal) => {
-      setPendingProposal(proposal);
-    });
-
-    const unsubUpdate = walletConnectService.onSessionUpdate(() => {
-      setSessions(walletConnectService.getSessions());
-    });
-
-    return () => {
-      unsubRequest();
-      unsubProposal();
-      unsubUpdate();
-    };
-  }, [isConnected, isUnlocked]);
-
-  const handleNavigate = () => {
-    if (!url.trim()) return;
-    let formattedUrl = url.trim();
-    if (!formattedUrl.startsWith("http://") && !formattedUrl.startsWith("https://")) {
-      formattedUrl = "https://" + formattedUrl;
-    }
-    setCurrentUrl(formattedUrl);
-    setUrl(formattedUrl);
-    setIframeError(false);
-    setIsLoading(true);
+  const handleDAppClick = (dapp: DAppInfo) => {
+    setSelectedDApp(dapp);
+    setShowWalletSelector(true);
   };
 
-  const handleRefresh = () => {
-    if (iframeRef.current && currentUrl) {
-      setIsLoading(true);
-      setIframeError(false);
-      iframeRef.current.src = currentUrl;
-    }
-  };
-
-  const handleIframeLoad = () => {
-    setIsLoading(false);
-  };
-
-  const handleIframeError = () => {
-    setIsLoading(false);
-    setIframeError(true);
-  };
-
-  const handleChainSwitch = (chainId: number) => {
-    setSelectedChainId(chainId);
+  const handleWalletSelect = (walletAddress: string, chainName: string) => {
+    if (!selectedDApp) return;
+    
+    // Copy address to clipboard for easy pasting
+    navigator.clipboard.writeText(walletAddress);
+    
     toast({
-      title: "Chain Switched",
-      description: `Switched to ${EVM_CHAINS.find(c => c.chainId === chainId)?.name}`,
+      title: "Address Copied",
+      description: `${chainName} address copied. Opening ${selectedDApp.name}...`,
+      duration: 2000,
     });
+    
+    // Open DApp in external browser
+    setTimeout(() => {
+      window.open(selectedDApp.url, "_blank");
+    }, 500);
+    
+    setShowWalletSelector(false);
+    setSelectedDApp(null);
   };
 
-  const openExternal = () => {
-    if (currentUrl) {
-      window.open(currentUrl, "_blank");
-    }
-  };
-
-  const handleOpenDapp = (dappUrl: string) => {
-    setUrl(dappUrl);
-    setCurrentUrl(dappUrl);
-    setIframeError(false);
-    setIsLoading(true);
-  };
-
-  const handleConnect = async () => {
-    if (!wcUri.trim()) {
-      toast({ title: "Error", description: "Please enter a WalletConnect URI", variant: "destructive" });
-      return;
-    }
-
-    setIsConnecting(true);
-    try {
-      await walletConnectService.pair(wcUri);
-      setWcUri("");
-      setShowWcDialog(false);
-      toast({ title: "Connected", description: "Pairing request sent. Check for approval prompt." });
-      setTimeout(() => {
-        setSessions(walletConnectService.getSessions());
-      }, 2000);
-    } catch (error: any) {
-      toast({ title: "Connection Failed", description: error.message, variant: "destructive" });
-    } finally {
-      setIsConnecting(false);
-    }
-  };
-
-  const handleDisconnect = async (topic: string, name: string) => {
-    try {
-      await walletConnectService.disconnectSession(topic);
-      setSessions(walletConnectService.getSessions());
-      toast({ title: "Disconnected", description: `Disconnected from ${name}` });
-    } catch (error: any) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
-    }
-  };
-
-  const handleApproveRequest = async () => {
-    if (!pendingRequest) return;
-
-    setIsProcessing(true);
-    try {
-      const result = await walletConnectService.handleSignRequest(pendingRequest);
-      if (result) {
-        await walletConnectService.approveRequest(pendingRequest.topic, pendingRequest.id, result);
-        toast({ title: "Approved", description: "Request signed successfully" });
-      } else {
-        throw new Error("Signing failed");
-      }
-    } catch (error: any) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
-      await walletConnectService.rejectRequest(pendingRequest.topic, pendingRequest.id);
-    } finally {
-      setPendingRequest(null);
-      setIsProcessing(false);
-    }
-  };
-
-  const handleRejectRequest = async () => {
-    if (!pendingRequest) return;
-
-    try {
-      await walletConnectService.rejectRequest(pendingRequest.topic, pendingRequest.id);
-      toast({ title: "Rejected", description: "Request rejected" });
-    } catch (error: any) {
-      console.error("Reject error:", error);
-    } finally {
-      setPendingRequest(null);
-    }
-  };
-
-  const handleApproveProposal = async () => {
-    if (!pendingProposal || !userAddress) return;
-
-    setIsProcessing(true);
-    try {
-      const allChains = [...pendingProposal.requiredChains, ...pendingProposal.optionalChains];
-      const chainIds = allChains
-        .filter(c => c.startsWith("eip155:"))
-        .map(c => parseInt(c.split(":")[1]))
-        .filter(id => !isNaN(id));
-      
-      const finalChainIds = chainIds.length > 0 ? chainIds : [1, 56, 137, 43114, 42161];
-      
-      await walletConnectService.approveSession(
-        pendingProposal.rawProposal,
-        [userAddress],
-        finalChainIds
-      );
-      setSessions(walletConnectService.getSessions());
-      toast({ title: "Connected", description: `Connected to ${pendingProposal.proposer.name}` });
-    } catch (error: any) {
-      toast({ title: "Connection Failed", description: error.message, variant: "destructive" });
-    } finally {
-      setPendingProposal(null);
-      setIsProcessing(false);
-    }
-  };
-
-  const handleRejectProposal = async () => {
-    if (!pendingProposal) return;
-
-    try {
-      await walletConnectService.rejectSession(pendingProposal.id);
-      toast({ title: "Rejected", description: "Connection request rejected" });
-    } catch (error: any) {
-      console.error("Reject proposal error:", error);
-    } finally {
-      setPendingProposal(null);
-    }
-  };
-
-  const getMethodDescription = (method: string): string => {
-    switch (method) {
-      case "personal_sign":
-        return "Sign Message";
-      case "eth_sign":
-        return "Sign Data";
-      case "eth_signTypedData":
-      case "eth_signTypedData_v4":
-        return "Sign Typed Data";
-      case "eth_sendTransaction":
-        return "Send Transaction";
-      case "eth_signTransaction":
-        return "Sign Transaction";
-      default:
-        return method;
-    }
+  const handleOpenDirect = () => {
+    if (!selectedDApp) return;
+    window.open(selectedDApp.url, "_blank");
+    setShowWalletSelector(false);
+    setSelectedDApp(null);
   };
 
   if (!isConnected || !isUnlocked) {
@@ -284,348 +130,109 @@ export default function DApps() {
   return (
     <div className="flex flex-col h-full">
       <div className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="flex items-center gap-1.5 p-2">
+        <div className="flex items-center gap-2 p-3">
           <BackButton />
-
-          <div className="flex-1 flex items-center gap-1.5 bg-muted/50 rounded-lg px-2 py-1">
-            <Input
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleNavigate()}
-              placeholder="Enter URL..."
-              className="flex-1 border-0 bg-transparent h-8 text-sm focus-visible:ring-0 px-1"
-              data-testid="input-browser-url"
-            />
-            <Button size="sm" onClick={handleNavigate} className="h-7 px-3" data-testid="button-go">
-              Go
-            </Button>
+          <div className="flex-1">
+            <h1 className="text-lg font-semibold">DApps</h1>
+            <p className="text-xs text-muted-foreground">Browse decentralized applications</p>
           </div>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon" data-testid="button-chain-selector">
-                <ChainIcon symbol={selectedChain.symbol} iconColor={selectedChain.iconColor} size="sm" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              {EVM_CHAINS.map((chain) => (
-                <DropdownMenuItem
-                  key={chain.chainId}
-                  onClick={() => handleChainSwitch(chain.chainId)}
-                  className="gap-2"
-                  data-testid={`menu-chain-${chain.symbol.toLowerCase()}`}
-                >
-                  <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="sm" />
-                  {chain.name}
-                  {chain.chainId === selectedChainId && (
-                    <span className="ml-auto text-primary">•</span>
-                  )}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-
         </div>
       </div>
 
-      <div className="flex-1 relative bg-muted/30">
-        {!currentUrl ? (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="text-center max-w-md p-6">
-              <Globe className="mx-auto h-16 w-16 text-muted-foreground/30 mb-4" />
-              <h2 className="text-xl font-semibold mb-2">DApp Browser</h2>
-              <p className="text-muted-foreground mb-6">
-                Browse decentralized applications. Tap "Connect Wallet" on any DApp to connect automatically.
-              </p>
-
-              <div className="grid grid-cols-2 gap-2">
-                {popularDapps.map((dapp) => (
-                  <Button
-                    key={dapp.name}
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleOpenDapp(dapp.url)}
-                    data-testid={`quick-${dapp.name.toLowerCase()}`}
-                  >
-                    {dapp.name}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          </div>
-        ) : iframeError ? (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="text-center max-w-md p-6">
-              <X className="mx-auto h-16 w-16 text-destructive/50 mb-4" />
-              <h2 className="text-xl font-semibold mb-2">Cannot Load DApp</h2>
-              <p className="text-muted-foreground mb-4">
-                This DApp cannot be embedded due to security restrictions. 
-                Please open it in a new tab and use WalletConnect to connect.
-              </p>
-              <div className="flex gap-2 justify-center">
-                <Button variant="outline" onClick={openExternal}>
-                  <ExternalLink className="mr-2 h-4 w-4" />
-                  Open in New Tab
-                </Button>
-                <Button variant="outline" onClick={() => { setCurrentUrl(""); setUrl(""); }}>
-                  Back to Home
-                </Button>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <>
-            {isLoading && (
-              <div className="absolute inset-0 flex items-center justify-center bg-background/80 z-10">
-                <RefreshCw className="h-8 w-8 animate-spin text-muted-foreground" />
-              </div>
-            )}
-            <iframe
-              ref={iframeRef}
-              src={currentUrl}
-              className="w-full h-full border-0"
-              onLoad={handleIframeLoad}
-              onError={handleIframeError}
-              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
-              data-testid="iframe-dapp"
-            />
-          </>
-        )}
+      <div className="flex-1 overflow-auto p-4">
+        <div className="space-y-3">
+          {POPULAR_DAPPS.map((dapp) => (
+            <Card 
+              key={dapp.name} 
+              className="hover-elevate cursor-pointer"
+              onClick={() => handleDAppClick(dapp)}
+              data-testid={`dapp-${dapp.name.toLowerCase().replace(/\s/g, '-')}`}
+            >
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                    <Globe className="w-5 h-5 text-primary" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium">{dapp.name}</span>
+                      <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                        {dapp.category}
+                      </span>
+                    </div>
+                    <p className="text-sm text-muted-foreground truncate">{dapp.description}</p>
+                    <div className="flex items-center gap-1 mt-1">
+                      {dapp.chains.slice(0, 3).map((symbol) => {
+                        const chain = EVM_CHAINS.find(c => c.symbol === symbol);
+                        return chain ? (
+                          <ChainIcon 
+                            key={symbol} 
+                            symbol={symbol} 
+                            iconColor={chain.iconColor} 
+                            size="sm" 
+                          />
+                        ) : null;
+                      })}
+                      {dapp.chains.length > 3 && (
+                        <span className="text-xs text-muted-foreground">+{dapp.chains.length - 3}</span>
+                      )}
+                    </div>
+                  </div>
+                  <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       </div>
 
-      <Dialog open={showWcDialog} onOpenChange={setShowWcDialog}>
-        <DialogContent>
+      {/* Wallet Selection Dialog */}
+      <Dialog open={showWalletSelector} onOpenChange={setShowWalletSelector}>
+        <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <QrCode className="h-5 w-5" />
-              WalletConnect
+              <Wallet className="h-5 w-5" />
+              Select Wallet
             </DialogTitle>
             <DialogDescription>
-              Paste a WalletConnect URI to connect to a DApp
+              Choose which wallet to use with {selectedDApp?.name}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <Input
-              placeholder="Paste WalletConnect URI (wc:...)"
-              value={wcUri}
-              onChange={(e) => setWcUri(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleConnect()}
-              data-testid="input-wc-uri"
-            />
-            <p className="text-sm text-muted-foreground">
-              Copy the WalletConnect URI from any DApp and paste it here to connect.
-            </p>
-          </div>
-          <DialogFooter>
-            <Button
-              onClick={handleConnect}
-              disabled={isConnecting || !isInitialized}
-              data-testid="button-connect-dapp"
-            >
-              {isConnecting ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Link2 className="mr-2 h-4 w-4" />
-              )}
-              Connect
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={showSessionsDialog} onOpenChange={setShowSessionsDialog}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Link2 className="h-5 w-5" />
-              Active Sessions ({sessions.length})
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3 max-h-80 overflow-y-auto">
-            {sessions.map((session) => (
-              <div key={session.topic} className="flex items-center justify-between p-3 rounded-lg bg-muted">
-                <div className="flex items-center gap-3">
-                  {session.icon ? (
-                    <img
-                      src={session.icon}
-                      alt={session.name}
-                      className="h-8 w-8 rounded-lg"
-                      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
-                    />
-                  ) : (
-                    <div className="h-8 w-8 rounded-lg bg-background flex items-center justify-center">
-                      <Link2 className="h-4 w-4 text-muted-foreground" />
-                    </div>
-                  )}
-                  <div>
-                    <p className="font-medium text-sm">{session.name}</p>
-                    <p className="text-xs text-muted-foreground">{new URL(session.url).hostname}</p>
-                  </div>
-                </div>
+          
+          <div className="space-y-2 max-h-64 overflow-auto">
+            {evmWallets.map((wallet) => {
+              const chain = chains.find(c => c.id === wallet.chainId);
+              if (!chain) return null;
+              
+              return (
                 <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleDisconnect(session.topic, session.name)}
-                  data-testid={`button-disconnect-${session.topic.slice(0, 8)}`}
+                  key={wallet.id}
+                  variant="outline"
+                  className="w-full justify-start gap-3 h-auto py-3"
+                  onClick={() => handleWalletSelect(wallet.address, chain.name)}
+                  data-testid={`select-wallet-${chain.symbol.toLowerCase()}`}
                 >
-                  <Link2Off className="h-4 w-4" />
+                  <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="sm" />
+                  <div className="flex-1 text-left">
+                    <div className="font-medium">{wallet.label || chain.name}</div>
+                    <div className="text-xs text-muted-foreground font-mono">
+                      {wallet.address.slice(0, 8)}...{wallet.address.slice(-6)}
+                    </div>
+                  </div>
                 </Button>
-              </div>
-            ))}
+              );
+            })}
           </div>
-        </DialogContent>
-      </Dialog>
 
-      <Dialog open={!!pendingProposal} onOpenChange={() => setPendingProposal(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Shield className="h-5 w-5 text-blue-500" />
-              Connection Request
-            </DialogTitle>
-            <DialogDescription>
-              A DApp wants to connect to your wallet
-            </DialogDescription>
-          </DialogHeader>
-
-          {pendingProposal && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                {pendingProposal.proposer.icons[0] && (
-                  <img
-                    src={pendingProposal.proposer.icons[0]}
-                    alt=""
-                    className="h-12 w-12 rounded-lg"
-                  />
-                )}
-                <div>
-                  <p className="font-semibold text-lg">{pendingProposal.proposer.name}</p>
-                  <a
-                    href={pendingProposal.proposer.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm text-muted-foreground hover:underline flex items-center gap-1"
-                  >
-                    {new URL(pendingProposal.proposer.url).hostname}
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                </div>
-              </div>
-
-              <p className="text-sm text-muted-foreground">
-                {pendingProposal.proposer.description}
-              </p>
-
-              <div className="space-y-2">
-                <p className="text-sm font-medium">Will be able to:</p>
-                <div className="flex flex-wrap gap-1">
-                  {pendingProposal.requiredMethods.slice(0, 4).map((method) => (
-                    <Badge key={method} variant="secondary" className="text-xs">
-                      {method.replace("eth_", "")}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-
-              {userAddress && (
-                <div className="rounded-lg bg-muted p-3">
-                  <p className="text-xs text-muted-foreground mb-1">Account to share:</p>
-                  <p className="text-sm font-mono">{truncateAddress(userAddress)}</p>
-                </div>
-              )}
-            </div>
-          )}
-
-          <DialogFooter className="gap-2">
-            <Button
-              variant="outline"
-              onClick={handleRejectProposal}
-              disabled={isProcessing}
-              data-testid="button-reject-proposal"
+          <DialogFooter className="flex-col gap-2 sm:flex-col">
+            <Button 
+              variant="ghost" 
+              onClick={handleOpenDirect}
+              className="w-full"
+              data-testid="button-open-direct"
             >
-              <X className="mr-2 h-4 w-4" />
-              Reject
-            </Button>
-            <Button
-              onClick={handleApproveProposal}
-              disabled={isProcessing || !userAddress}
-              data-testid="button-approve-proposal"
-            >
-              {isProcessing ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Check className="mr-2 h-4 w-4" />
-              )}
-              Connect
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!pendingRequest} onOpenChange={() => setPendingRequest(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <AlertCircle className="h-5 w-5 text-amber-500" />
-              Signature Request
-            </DialogTitle>
-            <DialogDescription>
-              {pendingRequest?.dappName} is requesting your signature
-            </DialogDescription>
-          </DialogHeader>
-
-          {pendingRequest && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                {pendingRequest.dappIcon && (
-                  <img
-                    src={pendingRequest.dappIcon}
-                    alt=""
-                    className="h-10 w-10 rounded-lg"
-                  />
-                )}
-                <div>
-                  <p className="font-medium">{pendingRequest.dappName}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {getMethodDescription(pendingRequest.method)}
-                  </p>
-                </div>
-              </div>
-
-              <div className="rounded-lg bg-muted p-3">
-                <p className="text-xs font-mono break-all">
-                  {JSON.stringify(pendingRequest.params, null, 2).slice(0, 500)}
-                  {JSON.stringify(pendingRequest.params).length > 500 && "..."}
-                </p>
-              </div>
-
-              <p className="text-sm text-muted-foreground">
-                Chain: {pendingRequest.chainId}
-              </p>
-            </div>
-          )}
-
-          <DialogFooter className="gap-2">
-            <Button
-              variant="outline"
-              onClick={handleRejectRequest}
-              disabled={isProcessing}
-              data-testid="button-reject-request"
-            >
-              <X className="mr-2 h-4 w-4" />
-              Reject
-            </Button>
-            <Button
-              onClick={handleApproveRequest}
-              disabled={isProcessing}
-              data-testid="button-approve-request"
-            >
-              {isProcessing ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Check className="mr-2 h-4 w-4" />
-              )}
-              Approve
+              <ExternalLink className="mr-2 h-4 w-4" />
+              Open without wallet
             </Button>
           </DialogFooter>
         </DialogContent>
