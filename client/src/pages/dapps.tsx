@@ -334,22 +334,9 @@ export default function DApps() {
             <div className="text-center max-w-md p-6">
               <Globe className="mx-auto h-16 w-16 text-muted-foreground/30 mb-4" />
               <h2 className="text-xl font-semibold mb-2">DApp Browser</h2>
-              <p className="text-muted-foreground mb-4">
-                Browse decentralized applications and connect using WalletConnect.
+              <p className="text-muted-foreground mb-6">
+                Browse decentralized applications. Tap "Connect Wallet" on any DApp to connect automatically.
               </p>
-              
-              <Card className="mb-4 text-left">
-                <CardContent className="p-4">
-                  <p className="text-sm font-medium mb-2">How to connect:</p>
-                  <ol className="text-sm text-muted-foreground space-y-1 list-decimal list-inside">
-                    <li>Open a DApp below or enter a URL</li>
-                    <li>Click "Connect Wallet" on the DApp</li>
-                    <li>Choose "WalletConnect" option</li>
-                    <li>Copy the connection URI</li>
-                    <li>Click "WalletConnect" button above and paste</li>
-                  </ol>
-                </CardContent>
-              </Card>
 
               <div className="grid grid-cols-2 gap-2">
                 {popularDapps.map((dapp) => (
