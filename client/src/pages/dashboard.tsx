@@ -1058,8 +1058,8 @@ export default function Dashboard() {
                         <h3 className="font-bold text-base tracking-tight" data-testid="text-your-chains">Your Chains</h3>
                         <p className="text-xs text-muted-foreground mt-0.5">{chainsWithWallets.length} network{chainsWithWallets.length !== 1 ? 's' : ''} active</p>
                       </div>
-                      <div className="grid grid-cols-2 gap-3">
-                        {chainsWithWallets.slice(0, showAllAddedChains ? undefined : 6).map((chain, index) => (
+                      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                        {chainsWithWallets.slice(0, showAllAddedChains ? undefined : 8).map((chain, index) => (
                           <Card
                             key={chain.id}
                             className="hover-elevate cursor-pointer relative transition-all duration-200 active:scale-[0.98]"
@@ -1071,17 +1071,17 @@ export default function Dashboard() {
                             }}
                             data-testid={`card-chain-${chain.symbol}`}
                           >
-                            <CardContent className="p-4 flex flex-col items-center gap-3">
+                            <CardContent className="p-3 flex flex-col items-center gap-2">
                               <div className="relative">
-                                <div className="h-14 w-14 rounded-full bg-muted/50 flex items-center justify-center">
-                                  <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="lg" />
+                                <div className="h-10 w-10 rounded-full bg-muted/50 flex items-center justify-center">
+                                  <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="md" />
                                 </div>
-                                <div className="absolute -bottom-0.5 -right-0.5 h-5 w-5 rounded-full bg-green-500 dark:bg-green-500 flex items-center justify-center ring-2 ring-background">
-                                  <Check className="h-3 w-3 text-white" />
+                                <div className="absolute -bottom-0.5 -right-0.5 h-4 w-4 rounded-full bg-green-500 dark:bg-green-500 flex items-center justify-center ring-2 ring-background">
+                                  <Check className="h-2.5 w-2.5 text-white" />
                                 </div>
                               </div>
                               <div className="text-center w-full">
-                                <span className="text-sm font-semibold block truncate">{chain.name}</span>
+                                <span className="text-xs font-semibold block truncate">{chain.name}</span>
                               </div>
                             </CardContent>
                           </Card>
@@ -1133,7 +1133,7 @@ export default function Dashboard() {
                           )}
                         </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                         {chainsWithoutWallets.map((chain) => {
                           const isSelected = selectedChainIds.has(chain.id);
                           return (
@@ -1150,24 +1150,24 @@ export default function Dashboard() {
                               }}
                               data-testid={`card-add-chain-${chain.symbol}`}
                             >
-                              <CardContent className="p-4 flex flex-col items-center gap-3">
+                              <CardContent className="p-3 flex flex-col items-center gap-2">
                                 <div className="relative">
-                                  <div className={`h-14 w-14 rounded-full flex items-center justify-center transition-colors ${isSelected ? 'bg-primary/10' : 'bg-muted/50'}`}>
+                                  <div className={`h-10 w-10 rounded-full flex items-center justify-center transition-colors ${isSelected ? 'bg-primary/10' : 'bg-muted/50'}`}>
                                     <ChainIcon 
                                       symbol={chain.symbol} 
                                       iconColor={chain.iconColor} 
-                                      size="lg" 
+                                      size="md" 
                                     />
                                   </div>
                                   {isSelected && (
-                                    <div className="absolute -bottom-0.5 -right-0.5 h-5 w-5 rounded-full bg-primary flex items-center justify-center ring-2 ring-background">
-                                      <Check className="h-3 w-3 text-primary-foreground" />
+                                    <div className="absolute -bottom-0.5 -right-0.5 h-4 w-4 rounded-full bg-primary flex items-center justify-center ring-2 ring-background">
+                                      <Check className="h-2.5 w-2.5 text-primary-foreground" />
                                     </div>
                                   )}
                                 </div>
                                 <div className="text-center w-full">
-                                  <span className="text-sm font-semibold block truncate">{chain.name}</span>
-                                  <span className={`text-xs mt-1 block ${isSelected ? 'text-primary font-medium' : 'text-muted-foreground'}`}>
+                                  <span className="text-xs font-semibold block truncate">{chain.name}</span>
+                                  <span className={`text-[10px] mt-0.5 block ${isSelected ? 'text-primary font-medium' : 'text-muted-foreground'}`}>
                                     {isSelected ? 'Selected' : 'Tap to add'}
                                   </span>
                                 </div>

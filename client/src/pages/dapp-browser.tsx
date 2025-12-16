@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { RefreshCw, ExternalLink, ChevronDown, Globe, X, Home } from "lucide-react";
+import { ExternalLink, ChevronDown, Globe, RefreshCw, X } from "lucide-react";
 import { BackButton } from "@/components/back-button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -107,49 +107,28 @@ export default function DAppBrowser() {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 p-2">
-        <div className="flex items-center gap-2">
+      <div className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="flex items-center gap-1.5 p-2">
           <BackButton fallbackPath="/dapps" />
 
-          <Button
-            size="icon"
-            variant="ghost"
-            onClick={() => { setCurrentUrl(""); setUrl(""); }}
-            data-testid="button-home"
-          >
-            <Home className="h-4 w-4" />
-          </Button>
-
-          <Button
-            size="icon"
-            variant="ghost"
-            onClick={handleRefresh}
-            disabled={!currentUrl}
-            data-testid="button-refresh-browser"
-          >
-            <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
-          </Button>
-
-          <div className="flex-1 flex gap-2">
+          <div className="flex-1 flex items-center gap-1.5 bg-muted/50 rounded-lg px-2 py-1">
             <Input
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleNavigate()}
-              placeholder="Enter DApp URL (e.g., pancakeswap.finance)"
-              className="flex-1"
+              placeholder="Enter URL..."
+              className="flex-1 border-0 bg-transparent h-8 text-sm focus-visible:ring-0 px-1"
               data-testid="input-browser-url"
             />
-            <Button onClick={handleNavigate} data-testid="button-go">
+            <Button size="sm" onClick={handleNavigate} className="h-7 px-3" data-testid="button-go">
               Go
             </Button>
           </div>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="gap-2" data-testid="button-chain-selector">
+              <Button variant="outline" size="icon" data-testid="button-chain-selector">
                 <ChainIcon symbol={selectedChain.symbol} iconColor={selectedChain.iconColor} size="sm" />
-                <span className="hidden sm:inline">{selectedChain.name}</span>
-                <ChevronDown className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
@@ -170,26 +149,7 @@ export default function DAppBrowser() {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <Button
-            size="icon"
-            variant="ghost"
-            onClick={openExternal}
-            disabled={!currentUrl}
-            data-testid="button-open-external"
-          >
-            <ExternalLink className="h-4 w-4" />
-          </Button>
         </div>
-
-        {currentWallet && (
-          <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground px-2">
-            <span>Connected:</span>
-            <code className="bg-muted px-2 py-0.5 rounded">
-              {currentWallet.address.slice(0, 6)}...{currentWallet.address.slice(-4)}
-            </code>
-            <span>on {selectedChain.name}</span>
-          </div>
-        )}
       </div>
 
       <div className="flex-1 relative bg-muted/30">
