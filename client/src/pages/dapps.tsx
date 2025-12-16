@@ -186,14 +186,22 @@ export default function DApps() {
           </Button>
         </div>
 
-        {/* Connected wallet indicator */}
-        {connectedWallet && (
-          <div className="px-3 pb-2 text-xs text-muted-foreground flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-green-500" />
-            <span>{connectedWallet.slice(0, 8)}...{connectedWallet.slice(-6)}</span>
-            <span>on {selectedChain.name}</span>
-          </div>
-        )}
+        {/* Connected wallet indicator below URL */}
+        <div 
+          className="mx-2 mb-2 px-3 py-1.5 rounded-md bg-muted/50 text-xs flex items-center gap-2 cursor-pointer hover-elevate"
+          onClick={handleConnectWallet}
+          data-testid="wallet-indicator"
+        >
+          <ChainIcon symbol={selectedChain.symbol} iconColor={selectedChain.iconColor} size="sm" />
+          {connectedWallet ? (
+            <>
+              <span className="w-2 h-2 rounded-full bg-green-500" />
+              <span className="font-mono">{connectedWallet.slice(0, 10)}...{connectedWallet.slice(-6)}</span>
+            </>
+          ) : (
+            <span className="text-muted-foreground">Tap to select wallet</span>
+          )}
+        </div>
       </div>
 
       {/* Browser content */}
@@ -276,31 +284,37 @@ export default function DApps() {
           </DialogHeader>
           
           <div className="space-y-2 max-h-64 overflow-auto">
-            {evmWallets.map((wallet) => {
-              const chain = chains.find(c => c.id === wallet.chainId);
-              if (!chain) return null;
-              
-              return (
-                <Button
-                  key={wallet.id}
-                  variant={wallet.address === connectedWallet ? "default" : "outline"}
-                  className="w-full justify-start gap-3 h-auto py-3"
-                  onClick={() => handleWalletSelect(wallet.address, chain.name)}
-                  data-testid={`select-wallet-${chain.symbol.toLowerCase()}`}
-                >
-                  <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="sm" />
-                  <div className="flex-1 text-left">
-                    <div className="font-medium">{wallet.label || chain.name}</div>
-                    <div className="text-xs text-muted-foreground font-mono">
-                      {wallet.address.slice(0, 8)}...{wallet.address.slice(-6)}
+            {chainWallets.length > 0 ? (
+              chainWallets.map((wallet) => {
+                const chain = chains.find(c => c.id === wallet.chainId);
+                if (!chain) return null;
+                
+                return (
+                  <Button
+                    key={wallet.id}
+                    variant={wallet.address === connectedWallet ? "default" : "outline"}
+                    className="w-full justify-start gap-3 h-auto py-3"
+                    onClick={() => handleWalletSelect(wallet.address, chain.name)}
+                    data-testid={`select-wallet-${chain.symbol.toLowerCase()}`}
+                  >
+                    <ChainIcon symbol={chain.symbol} iconColor={chain.iconColor} size="sm" />
+                    <div className="flex-1 text-left">
+                      <div className="font-medium">{wallet.label || chain.name}</div>
+                      <div className="text-xs text-muted-foreground font-mono">
+                        {wallet.address.slice(0, 8)}...{wallet.address.slice(-6)}
+                      </div>
                     </div>
-                  </div>
-                  {wallet.address === connectedWallet && (
-                    <span className="text-xs">Connected</span>
-                  )}
-                </Button>
-              );
-            })}
+                    {wallet.address === connectedWallet && (
+                      <span className="text-xs">Connected</span>
+                    )}
+                  </Button>
+                );
+              })
+            ) : (
+              <p className="text-center text-muted-foreground py-4">
+                No wallets for {selectedChain.name}
+              </p>
+            )}
           </div>
 
           <DialogFooter>
