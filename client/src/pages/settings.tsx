@@ -80,6 +80,11 @@ export default function Settings() {
   const [backupVerified, setBackupVerified] = useState(false);
   const [showPrivateKey, setShowPrivateKey] = useState(false);
   const [privateKeyConfirmed, setPrivateKeyConfirmed] = useState(false);
+  const [showPinVerifyDialog, setShowPinVerifyDialog] = useState(false);
+  const [pinVerifyFor, setPinVerifyFor] = useState<"seed" | "privateKey" | null>(null);
+  const [verifyPin, setVerifyPin] = useState("");
+  const [pinVerifyError, setPinVerifyError] = useState("");
+  const [isPinVerifying, setIsPinVerifying] = useState(false);
 
   // Get seed phrase from soft wallet
   const seedPhrase: string = walletMode === "soft_wallet" ? (softWallet.getSeedPhrase() || "") : "";
@@ -111,7 +116,61 @@ export default function Settings() {
       setSeedPhraseConfirmed(true);
       return;
     }
-    setShowSeedPhrase(true);
+    // Show PIN verification dialog
+    setPinVerifyFor("seed");
+    setVerifyPin("");
+    setPinVerifyError("");
+    setShowPinVerifyDialog(true);
+  };
+
+  const handleShowPrivateKey = () => {
+    if (!privateKeyConfirmed) {
+      setPrivateKeyConfirmed(true);
+      return;
+    }
+    // Show PIN verification dialog
+    setPinVerifyFor("privateKey");
+    setVerifyPin("");
+    setPinVerifyError("");
+    setShowPinVerifyDialog(true);
+  };
+
+  const handlePinVerify = async () => {
+    if (!verifyPin || verifyPin.length < 4) {
+      setPinVerifyError("Please enter your PIN");
+      return;
+    }
+
+    setIsPinVerifying(true);
+    try {
+      let unlocked = false;
+      if (walletMode === "soft_wallet") {
+        unlocked = await softWallet.unlock(verifyPin);
+      } else {
+        unlocked = await hardwareWallet.unlock(verifyPin);
+      }
+
+      if (!unlocked) {
+        setPinVerifyError("Incorrect PIN. Please try again.");
+        setIsPinVerifying(false);
+        return;
+      }
+
+      // PIN verified - show the sensitive data
+      if (pinVerifyFor === "seed") {
+        setShowSeedPhrase(true);
+      } else if (pinVerifyFor === "privateKey") {
+        setShowPrivateKey(true);
+      }
+
+      setShowPinVerifyDialog(false);
+      setVerifyPin("");
+      setPinVerifyFor(null);
+    } catch (err: any) {
+      setPinVerifyError(err.message || "Failed to verify PIN");
+    } finally {
+      setIsPinVerifying(false);
+    }
   };
 
   const handleResetWallet = async () => {
@@ -424,7 +483,7 @@ export default function Settings() {
                       </p>
                       <Button 
                         variant="outline"
-                        onClick={() => setPrivateKeyConfirmed(true)}
+                        onClick={handleShowPrivateKey}
                         data-testid="button-understand-private-key"
                       >
                         <Eye className="mr-2 h-4 w-4" />
@@ -445,7 +504,7 @@ export default function Settings() {
                         </Button>
                         <Button 
                           variant="destructive" 
-                          onClick={() => setShowPrivateKey(true)}
+                          onClick={handleShowPrivateKey}
                           data-testid="button-confirm-show-private-key"
                         >
                           <Eye className="mr-2 h-4 w-4" />
@@ -620,6 +679,64 @@ export default function Settings() {
               data-testid="button-confirm-verify"
             >
               Verify
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* PIN Verification Dialog */}
+      <Dialog open={showPinVerifyDialog} onOpenChange={(open) => {
+        setShowPinVerifyDialog(open);
+        if (!open) {
+          setVerifyPin("");
+          setPinVerifyError("");
+          setPinVerifyFor(null);
+        }
+      }}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Lock className="h-5 w-5" />
+              Enter PIN
+            </DialogTitle>
+            <DialogDescription>
+              {pinVerifyFor === "seed" 
+                ? "Enter your PIN to view recovery phrase" 
+                : "Enter your PIN to view private key"}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <Input
+              type="password"
+              placeholder="Enter your PIN"
+              value={verifyPin}
+              onChange={(e) => {
+                setVerifyPin(e.target.value.replace(/\D/g, '').slice(0, 6));
+                setPinVerifyError("");
+              }}
+              onKeyDown={(e) => e.key === "Enter" && handlePinVerify()}
+              className="text-center text-xl tracking-widest"
+              maxLength={6}
+              data-testid="input-verify-pin"
+            />
+            {pinVerifyError && (
+              <p className="text-sm text-destructive text-center">{pinVerifyError}</p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => setShowPinVerifyDialog(false)}
+              disabled={isPinVerifying}
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={handlePinVerify}
+              disabled={!verifyPin || verifyPin.length < 4 || isPinVerifying}
+              data-testid="button-verify-pin"
+            >
+              {isPinVerifying ? "Verifying..." : "Verify"}
             </Button>
           </DialogFooter>
         </DialogContent>
