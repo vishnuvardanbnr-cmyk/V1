@@ -298,6 +298,7 @@ export function PinModal() {
             toast({
               title: "Wallet Unlocked",
               description: "You can now access your wallet.",
+              duration: 2000,
             });
           }
           
