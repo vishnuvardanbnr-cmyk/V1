@@ -1,5 +1,6 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Mnemonic, HDNodeWallet } from "ethers";
+import { QRCodeSVG } from "qrcode.react";
 import { 
   Shield, 
   Lock, 
@@ -14,6 +15,11 @@ import {
   Sun,
   Moon,
   Palette,
+  Link2,
+  QrCode,
+  X,
+  Check,
+  Unlink,
 } from "lucide-react";
 import { BackButton } from "@/components/back-button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -46,11 +52,60 @@ import { HardwareStatusCard } from "@/components/hardware-status";
 import { hardwareWallet } from "@/lib/hardware-wallet";
 import { softWallet } from "@/lib/soft-wallet";
 import { clientStorage } from "@/lib/client-storage";
+import { walletConnectService, type SessionProposal, type DAppSession } from "@/lib/walletconnect-service";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function Settings() {
-  const { isUnlocked, hardwareState, walletMode, setShowPinModal, setPinAction, lockWallet, disconnectDevice } = useWallet();
+  const { isUnlocked, hardwareState, walletMode, setShowPinModal, setPinAction, lockWallet, disconnectDevice, wallets } = useWallet();
   const { theme, setTheme } = useTheme();
   const { toast } = useToast();
+
+  // WalletConnect state
+  const [showWcDialog, setShowWcDialog] = useState(false);
+  const [wcUri, setWcUri] = useState("");
+  const [wcConnecting, setWcConnecting] = useState(false);
+  const [wcSessions, setWcSessions] = useState<DAppSession[]>([]);
+  const [pendingProposal, setPendingProposal] = useState<SessionProposal | null>(null);
+  const [selectedWalletAddress, setSelectedWalletAddress] = useState<string>("");
+  const [showWalletSelector, setShowWalletSelector] = useState(false);
+
+  // Get EVM wallets for WalletConnect
+  const evmWallets = useMemo(() => {
+    return wallets.filter(w => 
+      ["ethereum", "bsc", "polygon", "arbitrum", "avalanche"].includes(w.chainId)
+    );
+  }, [wallets]);
+
+  // Initialize WalletConnect and load sessions
+  useEffect(() => {
+    const initWC = async () => {
+      try {
+        await walletConnectService.init();
+        setWcSessions(walletConnectService.getSessions());
+      } catch (err) {
+        console.error("WalletConnect init error:", err);
+      }
+    };
+    initWC();
+
+    // Listen for session proposals
+    const unsubProposal = walletConnectService.onSessionProposal((proposal) => {
+      setPendingProposal(proposal);
+      setShowWcDialog(false);
+      setShowWalletSelector(true);
+    });
+
+    // Listen for session updates
+    const unsubUpdate = walletConnectService.onSessionUpdate(() => {
+      setWcSessions(walletConnectService.getSessions());
+    });
+
+    return () => {
+      unsubProposal();
+      unsubUpdate();
+    };
+  }, []);
   
   const [showSeedPhrase, setShowSeedPhrase] = useState(false);
   const [seedPhraseConfirmed, setSeedPhraseConfirmed] = useState(false);
@@ -175,6 +230,101 @@ export default function Settings() {
       setPinVerifyError(err.message || "Failed to verify PIN");
     } finally {
       setIsPinVerifying(false);
+    }
+  };
+
+  // WalletConnect handlers
+  const handleWcConnect = async () => {
+    if (!wcUri.trim()) {
+      toast({
+        title: "Error",
+        description: "Please enter a WalletConnect URI",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setWcConnecting(true);
+    try {
+      await walletConnectService.pair(wcUri.trim());
+      setWcUri("");
+      toast({
+        title: "Connecting",
+        description: "Waiting for DApp to respond...",
+        duration: 2000,
+      });
+    } catch (err: any) {
+      toast({
+        title: "Connection Failed",
+        description: err.message || "Failed to connect",
+        variant: "destructive",
+      });
+    } finally {
+      setWcConnecting(false);
+    }
+  };
+
+  const handleApproveSession = async () => {
+    if (!pendingProposal || !selectedWalletAddress) {
+      toast({
+        title: "Error",
+        description: "Please select a wallet",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      await walletConnectService.approveSession(
+        pendingProposal.rawProposal,
+        [selectedWalletAddress]
+      );
+      setWcSessions(walletConnectService.getSessions());
+      setPendingProposal(null);
+      setShowWalletSelector(false);
+      setSelectedWalletAddress("");
+      toast({
+        title: "Connected",
+        description: `Connected to ${pendingProposal.proposer.name}`,
+        duration: 2000,
+      });
+    } catch (err: any) {
+      toast({
+        title: "Error",
+        description: err.message || "Failed to approve session",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleRejectSession = async () => {
+    if (pendingProposal) {
+      try {
+        await walletConnectService.rejectSession(pendingProposal.id);
+      } catch (err) {
+        console.error("Reject session error:", err);
+      }
+    }
+    setPendingProposal(null);
+    setShowWalletSelector(false);
+    setSelectedWalletAddress("");
+  };
+
+  const handleDisconnectSession = async (topic: string) => {
+    try {
+      await walletConnectService.disconnectSession(topic);
+      setWcSessions(walletConnectService.getSessions());
+      toast({
+        title: "Disconnected",
+        description: "Session disconnected",
+        duration: 2000,
+      });
+    } catch (err: any) {
+      toast({
+        title: "Error",
+        description: err.message || "Failed to disconnect",
+        variant: "destructive",
+      });
     }
   };
 
@@ -331,6 +481,74 @@ export default function Settings() {
                 data-testid="switch-dark-mode"
               />
             </div>
+          </CardContent>
+        </Card>
+
+        {/* WalletConnect Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Link2 className="h-5 w-5" />
+              WalletConnect
+            </CardTitle>
+            <CardDescription>Connect to DApps using WalletConnect</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-medium">Connect to DApp</p>
+                <p className="text-sm text-muted-foreground">
+                  Scan QR code or paste connection URI
+                </p>
+              </div>
+              <Button 
+                variant="outline" 
+                onClick={() => setShowWcDialog(true)}
+                data-testid="button-walletconnect"
+              >
+                <QrCode className="mr-2 h-4 w-4" />
+                Connect
+              </Button>
+            </div>
+
+            {wcSessions.length > 0 && (
+              <>
+                <Separator />
+                <div>
+                  <p className="font-medium mb-3">Connected DApps</p>
+                  <div className="space-y-2">
+                    {wcSessions.map((session) => (
+                      <div 
+                        key={session.topic}
+                        className="flex items-center justify-between p-3 rounded-lg bg-muted/50"
+                      >
+                        <div className="flex items-center gap-3">
+                          {session.icon && (
+                            <img 
+                              src={session.icon} 
+                              alt={session.name}
+                              className="h-8 w-8 rounded-full"
+                            />
+                          )}
+                          <div>
+                            <p className="font-medium text-sm">{session.name}</p>
+                            <p className="text-xs text-muted-foreground">{session.url}</p>
+                          </div>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDisconnectSession(session.topic)}
+                          data-testid={`button-disconnect-${session.topic}`}
+                        >
+                          <Unlink className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
 
@@ -779,6 +997,151 @@ export default function Settings() {
               data-testid="button-verify-pin"
             >
               {isPinVerifying ? "Verifying..." : "Verify"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* WalletConnect URI Dialog */}
+      <Dialog open={showWcDialog} onOpenChange={(open) => {
+        setShowWcDialog(open);
+        if (!open) {
+          setWcUri("");
+        }
+      }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Link2 className="h-5 w-5" />
+              WalletConnect
+            </DialogTitle>
+            <DialogDescription>
+              Paste the WalletConnect URI from your DApp to connect
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="wc-uri">Connection URI</Label>
+              <Input
+                id="wc-uri"
+                placeholder="wc:..."
+                value={wcUri}
+                onChange={(e) => setWcUri(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleWcConnect()}
+                data-testid="input-wc-uri"
+              />
+              <p className="text-xs text-muted-foreground">
+                Copy the WalletConnect URI from the DApp and paste it here
+              </p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => setShowWcDialog(false)}
+              disabled={wcConnecting}
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleWcConnect}
+              disabled={!wcUri.trim() || wcConnecting}
+              data-testid="button-wc-connect"
+            >
+              {wcConnecting ? "Connecting..." : "Connect"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Wallet Selector Dialog for Session Proposal */}
+      <Dialog open={showWalletSelector} onOpenChange={(open) => {
+        if (!open) handleRejectSession();
+      }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Check className="h-5 w-5 text-green-500" />
+              Connection Request
+            </DialogTitle>
+            <DialogDescription>
+              {pendingProposal?.proposer.name} wants to connect to your wallet
+            </DialogDescription>
+          </DialogHeader>
+          
+          {pendingProposal && (
+            <div className="space-y-4">
+              <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50">
+                {pendingProposal.proposer.icons[0] && (
+                  <img 
+                    src={pendingProposal.proposer.icons[0]} 
+                    alt={pendingProposal.proposer.name}
+                    className="h-12 w-12 rounded-full"
+                  />
+                )}
+                <div>
+                  <p className="font-medium">{pendingProposal.proposer.name}</p>
+                  <p className="text-sm text-muted-foreground">{pendingProposal.proposer.url}</p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Select Wallet</Label>
+                {evmWallets.length > 0 ? (
+                  <RadioGroup
+                    value={selectedWalletAddress}
+                    onValueChange={setSelectedWalletAddress}
+                  >
+                    <ScrollArea className="h-[200px]">
+                      <div className="space-y-2 pr-4">
+                        {evmWallets.map((wallet) => (
+                          <div
+                            key={wallet.address}
+                            className="flex items-center space-x-3 p-3 rounded-lg border hover-elevate cursor-pointer"
+                            onClick={() => setSelectedWalletAddress(wallet.address)}
+                          >
+                            <RadioGroupItem 
+                              value={wallet.address} 
+                              id={wallet.address}
+                            />
+                            <Label 
+                              htmlFor={wallet.address} 
+                              className="flex-1 cursor-pointer"
+                            >
+                              <p className="font-medium">{wallet.label || wallet.chainId}</p>
+                              <p className="text-xs text-muted-foreground font-mono">
+                                {wallet.address.slice(0, 10)}...{wallet.address.slice(-8)}
+                              </p>
+                            </Label>
+                          </div>
+                        ))}
+                      </div>
+                    </ScrollArea>
+                  </RadioGroup>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    No EVM wallets available. Please set up your wallet first.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={handleRejectSession}
+            >
+              <X className="mr-2 h-4 w-4" />
+              Reject
+            </Button>
+            <Button 
+              onClick={handleApproveSession}
+              disabled={!selectedWalletAddress}
+              data-testid="button-approve-session"
+            >
+              <Check className="mr-2 h-4 w-4" />
+              Connect
             </Button>
           </DialogFooter>
         </DialogContent>
