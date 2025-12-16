@@ -298,65 +298,64 @@ export default function Settings() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Lock className="h-5 w-5" />
-              Security
-            </CardTitle>
-            <CardDescription>Manage your wallet security settings</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">Change PIN</p>
-                <p className="text-sm text-muted-foreground">Update your security PIN</p>
+        {/* Security section - Hidden for soft wallet, can be enabled later if needed */}
+        {walletMode !== "soft_wallet" && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Lock className="h-5 w-5" />
+                Security
+              </CardTitle>
+              <CardDescription>Manage your wallet security settings</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-medium">Change PIN</p>
+                  <p className="text-sm text-muted-foreground">Update your security PIN</p>
+                </div>
+                <Button variant="outline" onClick={handleChangePin} data-testid="button-change-pin">
+                  <Key className="mr-2 h-4 w-4" />
+                  Change
+                </Button>
               </div>
-              <Button variant="outline" onClick={handleChangePin} data-testid="button-change-pin">
-                <Key className="mr-2 h-4 w-4" />
-                Change
-              </Button>
-            </div>
-            
-            {walletMode !== "soft_wallet" && (
-              <>
-                <Separator />
-                
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">Auto-Lock Timer</p>
-                    <p className="text-sm text-muted-foreground">Automatically lock wallet after inactivity</p>
-                  </div>
-                  <Select value={autoLockTime} onValueChange={handleAutoLockChange}>
-                    <SelectTrigger className="w-[140px]" data-testid="select-auto-lock">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1">1 minute</SelectItem>
-                      <SelectItem value="5">5 minutes</SelectItem>
-                      <SelectItem value="15">15 minutes</SelectItem>
-                      <SelectItem value="30">30 minutes</SelectItem>
-                      <SelectItem value="never">Never</SelectItem>
-                    </SelectContent>
-                  </Select>
+              
+              <Separator />
+              
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-medium">Auto-Lock Timer</p>
+                  <p className="text-sm text-muted-foreground">Automatically lock wallet after inactivity</p>
                 </div>
+                <Select value={autoLockTime} onValueChange={handleAutoLockChange}>
+                  <SelectTrigger className="w-[140px]" data-testid="select-auto-lock">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">1 minute</SelectItem>
+                    <SelectItem value="5">5 minutes</SelectItem>
+                    <SelectItem value="15">15 minutes</SelectItem>
+                    <SelectItem value="30">30 minutes</SelectItem>
+                    <SelectItem value="never">Never</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-                <Separator />
+              <Separator />
 
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">Lock Wallet Now</p>
-                    <p className="text-sm text-muted-foreground">Require PIN to access wallet again</p>
-                  </div>
-                  <Button variant="outline" onClick={lockWallet} data-testid="button-lock-now">
-                    <Lock className="mr-2 h-4 w-4" />
-                    Lock
-                  </Button>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-medium">Lock Wallet Now</p>
+                  <p className="text-sm text-muted-foreground">Require PIN to access wallet again</p>
                 </div>
-              </>
-            )}
-          </CardContent>
-        </Card>
+                <Button variant="outline" onClick={lockWallet} data-testid="button-lock-now">
+                  <Lock className="mr-2 h-4 w-4" />
+                  Lock
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         <Card>
           <CardHeader>
