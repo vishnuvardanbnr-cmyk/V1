@@ -87,10 +87,10 @@ export function HardwareStatus() {
       console.log("[HardwareStatus] Not connected - showing setup dialog");
       // Set the dialog tab to match the current wallet mode
       setHeaderSetupTab(walletMode);
-      // Pre-select popular chains (ETH, BTC, SOL) using chain-${index} format
+      // Pre-select default chains (ETH, BTC, BNB, TRX) using chain-${index} format
       const popularChains = new Set<string>();
       DEFAULT_CHAINS.forEach((chain, index) => {
-        if (['ETH', 'BTC', 'SOL', 'BNB', 'TRX'].includes(chain.symbol)) {
+        if (['ETH', 'BTC', 'BNB', 'TRX'].includes(chain.symbol)) {
           popularChains.add(`chain-${index}`);
         }
       });
@@ -329,10 +329,10 @@ export function HardwareStatus() {
         hardwareWallet.setHasWalletOnDevice(true);
         const unlocked = await unlockWallet(headerPicoPin);
         if (unlocked) {
-          // Derive wallets for default chains (ETH, BTC, SOL)
+          // Derive wallets for default chains (ETH, BTC, BNB, TRX)
           const defaultChainIds: string[] = [];
           DEFAULT_CHAINS.forEach((chain, index) => {
-            if (['ETH', 'BTC', 'SOL', 'BNB', 'TRX'].includes(chain.symbol)) {
+            if (['ETH', 'BTC', 'BNB', 'TRX'].includes(chain.symbol)) {
               defaultChainIds.push(`chain-${index}`);
             }
           });
@@ -966,10 +966,10 @@ export function HardwareStatusCard() {
   // Soft wallet setup - multi-step wizard state (chain selection is first step)
   const [softWalletStep, setSoftWalletStep] = useState<"select-chains" | "choose" | "display" | "confirm" | "pin">("select-chains");
   const [softWalletSelectedChains, setSoftWalletSelectedChains] = useState<Set<string>>(() => {
-    // Pre-select ETH, BTC, SOL by default
+    // Pre-select ETH, BTC, BNB, TRX by default
     const defaultSelected = new Set<string>();
     DEFAULT_CHAINS.forEach((chain, index) => {
-      if (['ETH', 'BTC', 'SOL', 'BNB', 'TRX'].includes(chain.symbol)) {
+      if (['ETH', 'BTC', 'BNB', 'TRX'].includes(chain.symbol)) {
         defaultSelected.add(`chain-${index}`);
       }
     });
@@ -1346,10 +1346,10 @@ export function HardwareStatusCard() {
         const unlocked = await unlockWallet(picoNewPin);
         
         if (unlocked) {
-          // Derive wallets for default chains (ETH, BTC, SOL)
+          // Derive wallets for default chains (ETH, BTC, BNB, TRX)
           const defaultChainIds: string[] = [];
           DEFAULT_CHAINS.forEach((chain, index) => {
-            if (['ETH', 'BTC', 'SOL', 'BNB', 'TRX'].includes(chain.symbol)) {
+            if (['ETH', 'BTC', 'BNB', 'TRX'].includes(chain.symbol)) {
               defaultChainIds.push(`chain-${index}`);
             }
           });

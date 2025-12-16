@@ -480,9 +480,21 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
             }
           }
         } else {
-          // First time: enable all top assets by default
-          setEnabledAssetIds(newAssetIds);
-          await clientStorage.setEnabledAssets(newAssetIds);
+          // First time: enable only BTC, ETH, BNB, TRX by default
+          const defaultEnabledIds = new Set<string>();
+          const defaultAssetIds = ['bitcoin', 'ethereum', 'binancecoin', 'tron'];
+          for (const id of defaultAssetIds) {
+            if (newAssetIds.has(id)) {
+              defaultEnabledIds.add(id);
+            }
+          }
+          // If none of the defaults exist, fall back to enabling the first 4 assets
+          if (defaultEnabledIds.size === 0) {
+            const firstFour = Array.from(newAssetIds).slice(0, 4);
+            firstFour.forEach(id => defaultEnabledIds.add(id));
+          }
+          setEnabledAssetIds(defaultEnabledIds);
+          await clientStorage.setEnabledAssets(defaultEnabledIds);
         }
       } catch (err) {
         console.error("Failed to load assets:", err);
