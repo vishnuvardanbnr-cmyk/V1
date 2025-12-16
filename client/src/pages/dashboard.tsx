@@ -1082,7 +1082,6 @@ export default function Dashboard() {
                               </div>
                               <div className="text-center w-full">
                                 <span className="text-sm font-semibold block truncate">{chain.name}</span>
-                                <span className="text-sm font-medium text-foreground mt-1 block" data-testid={`text-balance-${chain.symbol}`}>{formatUSD(getChainUSDValue(chain))}</span>
                               </div>
                             </CardContent>
                           </Card>
