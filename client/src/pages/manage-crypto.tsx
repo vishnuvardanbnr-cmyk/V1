@@ -1,6 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
 import { useWallet } from "@/lib/wallet-context";
-import { formatUSD } from "@/lib/price-service";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -23,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, TrendingUp, TrendingDown, RefreshCw, CheckSquare, Square, Plus, Trash2, Loader2, AlertCircle } from "lucide-react";
+import { Search, RefreshCw, CheckSquare, Square, Plus, Trash2, Loader2, AlertCircle } from "lucide-react";
 import { BackButton } from "@/components/back-button";
 import { getTokenInfo } from "@/lib/blockchain";
 import { Link, useSearch } from "wouter";
@@ -602,8 +601,6 @@ export default function ManageCrypto() {
               <div className="space-y-2">
                 {filteredAssets.map((asset) => {
                   const isEnabled = enabledAssetIds.has(asset.id);
-                  const priceChange = asset.priceChangePercentage24h || 0;
-                  const isPositive = priceChange >= 0;
 
                   return (
                     <div
@@ -634,32 +631,11 @@ export default function ManageCrypto() {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-4">
-                        <div className="flex flex-col items-end">
-                          <span className="font-medium" data-testid={`text-asset-price-${asset.id}`}>
-                            {formatUSD(asset.currentPrice)}
-                          </span>
-                          <span
-                            className={`flex items-center text-sm ${
-                              isPositive ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"
-                            }`}
-                            data-testid={`text-asset-change-${asset.id}`}
-                          >
-                            {isPositive ? (
-                              <TrendingUp className="mr-1 h-3 w-3" />
-                            ) : (
-                              <TrendingDown className="mr-1 h-3 w-3" />
-                            )}
-                            {isPositive ? "+" : ""}
-                            {priceChange.toFixed(2)}%
-                          </span>
-                        </div>
-                        <Switch
-                          checked={isEnabled}
-                          onCheckedChange={(checked) => toggleAssetEnabled(asset.id, checked)}
-                          data-testid={`switch-asset-${asset.id}`}
-                        />
-                      </div>
+                      <Switch
+                        checked={isEnabled}
+                        onCheckedChange={(checked) => toggleAssetEnabled(asset.id, checked)}
+                        data-testid={`switch-asset-${asset.id}`}
+                      />
                     </div>
                   );
                 })}
