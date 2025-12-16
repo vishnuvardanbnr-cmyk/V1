@@ -407,71 +407,77 @@ export default function Settings() {
 
   if (!isUnlocked) {
     return (
-      <div className="p-6">
-        <h1 className="mb-6 text-3xl font-bold">Settings</h1>
+      <div className="p-4 md:p-6 pb-8">
+        <h1 className="mb-6 text-2xl md:text-3xl font-bold">Settings</h1>
         <HardwareStatusCard />
       </div>
     );
   }
 
   return (
-    <div className="p-6">
-      <div className="mb-6 flex items-center gap-3">
+    <div className="p-4 md:p-6 pb-8">
+      <div className="mb-5 flex items-center gap-3">
         <BackButton />
-        <h1 className="text-3xl font-bold">Settings</h1>
+        <h1 className="text-2xl md:text-3xl font-bold">Settings</h1>
       </div>
 
-      <div className="space-y-6 max-w-2xl">
+      <div className="space-y-4 md:space-y-5 max-w-2xl mx-auto">
+        {/* Wallet Info Card */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Smartphone className="h-5 w-5" />
-              Device Information
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base md:text-lg">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Smartphone className="h-4 w-4 text-primary" />
+              </div>
+              Wallet Information
             </CardTitle>
-            <CardDescription>Details about your connected hardware wallet</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Device Name</span>
-              <span className="font-medium">{hardwareState.deviceName || "Hardware Wallet"}</span>
+          <CardContent className="space-y-3">
+            <div className="flex items-center justify-between py-1">
+              <span className="text-sm text-muted-foreground">Name</span>
+              <span className="text-sm font-medium">{hardwareState.deviceName || "VaultKey Wallet"}</span>
             </div>
             <Separator />
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between py-1">
               <span className="text-sm text-muted-foreground">Type</span>
-              <Badge variant="secondary">
+              <Badge variant="secondary" className="text-xs">
                 {walletMode === "soft_wallet" ? "Soft Wallet" : "Hard Wallet"}
               </Badge>
             </div>
             <Separator />
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between py-1">
               <span className="text-sm text-muted-foreground">Status</span>
-              <Badge className="bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20">
+              <Badge className="bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20 text-xs">
                 {hardwareState.status === "unlocked" ? "Unlocked" : "Connected"}
               </Badge>
             </div>
           </CardContent>
         </Card>
 
+        {/* Appearance Card */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Palette className="h-5 w-5" />
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base md:text-lg">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Palette className="h-4 w-4 text-primary" />
+              </div>
               Appearance
             </CardTitle>
-            <CardDescription>Customize how your wallet looks</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                {theme === "dark" ? (
-                  <Moon className="h-5 w-5 text-muted-foreground" />
-                ) : (
-                  <Sun className="h-5 w-5 text-muted-foreground" />
-                )}
-                <div>
-                  <p className="font-medium">Dark Mode</p>
-                  <p className="text-sm text-muted-foreground">
-                    {theme === "dark" ? "Dark theme is enabled" : "Light theme is enabled"}
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 flex-1 min-w-0">
+                <div className="p-2 rounded-full bg-muted">
+                  {theme === "dark" ? (
+                    <Moon className="h-4 w-4" />
+                  ) : (
+                    <Sun className="h-4 w-4" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">Dark Mode</p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {theme === "dark" ? "Enabled" : "Disabled"}
                   </p>
                 </div>
               </div>
@@ -484,25 +490,26 @@ export default function Settings() {
           </CardContent>
         </Card>
 
-        {/* WalletConnect Section */}
+        {/* WalletConnect Card */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Link2 className="h-5 w-5" />
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base md:text-lg">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Link2 className="h-4 w-4 text-primary" />
+              </div>
               WalletConnect
             </CardTitle>
-            <CardDescription>Connect to DApps using WalletConnect</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">Connect to DApp</p>
-                <p className="text-sm text-muted-foreground">
-                  Scan QR code or paste connection URI
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium">Connect to DApp</p>
+                <p className="text-xs text-muted-foreground truncate">
+                  Paste WalletConnect URI
                 </p>
               </div>
               <Button 
-                variant="outline" 
+                size="sm"
                 onClick={() => setShowWcDialog(true)}
                 data-testid="button-walletconnect"
               >
@@ -515,12 +522,12 @@ export default function Settings() {
               <>
                 <Separator />
                 <div>
-                  <p className="font-medium mb-3">Connected DApps</p>
+                  <p className="text-sm font-medium mb-3">Active Connections</p>
                   <div className="space-y-2">
                     {wcSessions.map((session) => (
                       <div 
                         key={session.topic}
-                        className="flex items-center justify-between p-3 rounded-lg bg-muted/50"
+                        className="flex items-center justify-between gap-3 p-3 rounded-lg bg-muted/50"
                       >
                         <div className="flex items-center gap-3">
                           {session.icon && (
@@ -552,23 +559,24 @@ export default function Settings() {
           </CardContent>
         </Card>
 
-        {/* Security section - Hidden for soft wallet, can be enabled later if needed */}
+        {/* Security section - Hidden for soft wallet */}
         {walletMode !== "soft_wallet" && (
           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Lock className="h-5 w-5" />
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base md:text-lg">
+                <div className="p-2 rounded-lg bg-primary/10">
+                  <Lock className="h-4 w-4 text-primary" />
+                </div>
                 Security
               </CardTitle>
-              <CardDescription>Manage your wallet security settings</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">Change PIN</p>
-                  <p className="text-sm text-muted-foreground">Update your security PIN</p>
+            <CardContent className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">Change PIN</p>
+                  <p className="text-xs text-muted-foreground">Update security PIN</p>
                 </div>
-                <Button variant="outline" onClick={handleChangePin} data-testid="button-change-pin">
+                <Button size="sm" variant="outline" onClick={handleChangePin} data-testid="button-change-pin">
                   <Key className="mr-2 h-4 w-4" />
                   Change
                 </Button>
@@ -576,20 +584,20 @@ export default function Settings() {
               
               <Separator />
               
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">Auto-Lock Timer</p>
-                  <p className="text-sm text-muted-foreground">Automatically lock wallet after inactivity</p>
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">Auto-Lock</p>
+                  <p className="text-xs text-muted-foreground">Lock after inactivity</p>
                 </div>
                 <Select value={autoLockTime} onValueChange={handleAutoLockChange}>
-                  <SelectTrigger className="w-[140px]" data-testid="select-auto-lock">
+                  <SelectTrigger className="w-[120px]" data-testid="select-auto-lock">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="1">1 minute</SelectItem>
-                    <SelectItem value="5">5 minutes</SelectItem>
-                    <SelectItem value="15">15 minutes</SelectItem>
-                    <SelectItem value="30">30 minutes</SelectItem>
+                    <SelectItem value="1">1 min</SelectItem>
+                    <SelectItem value="5">5 mins</SelectItem>
+                    <SelectItem value="15">15 mins</SelectItem>
+                    <SelectItem value="30">30 mins</SelectItem>
                     <SelectItem value="never">Never</SelectItem>
                   </SelectContent>
                 </Select>
@@ -597,12 +605,12 @@ export default function Settings() {
 
               <Separator />
 
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">Lock Wallet Now</p>
-                  <p className="text-sm text-muted-foreground">Require PIN to access wallet again</p>
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">Lock Now</p>
+                  <p className="text-xs text-muted-foreground">Require PIN again</p>
                 </div>
-                <Button variant="outline" onClick={lockWallet} data-testid="button-lock-now">
+                <Button size="sm" variant="outline" onClick={lockWallet} data-testid="button-lock-now">
                   <Lock className="mr-2 h-4 w-4" />
                   Lock
                 </Button>
@@ -611,76 +619,81 @@ export default function Settings() {
           </Card>
         )}
 
+        {/* Recovery Phrase Card */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Shield className="h-5 w-5" />
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base md:text-lg">
+              <div className="p-2 rounded-lg bg-amber-500/10">
+                <Shield className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+              </div>
               Recovery Phrase
             </CardTitle>
-            <CardDescription>Your secret recovery phrase for wallet backup</CardDescription>
           </CardHeader>
           <CardContent>
-            <Alert className="mb-4">
-              <AlertTriangle className="h-4 w-4" />
-              <AlertTitle>Warning</AlertTitle>
-              <AlertDescription>
-                Never share your recovery phrase with anyone. Anyone with this phrase can access your funds.
+            <Alert className="mb-4 border-amber-500/30 bg-amber-500/5">
+              <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+              <AlertTitle className="text-sm">Security Warning</AlertTitle>
+              <AlertDescription className="text-xs">
+                Never share your recovery phrase. Anyone with it can access your funds.
               </AlertDescription>
             </Alert>
 
             {!showSeedPhrase ? (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {!seedPhraseConfirmed ? (
                   <>
-                    <p className="text-sm text-muted-foreground">
-                      Your recovery phrase is stored securely in your hardware wallet. 
-                      Make sure you are in a private location before viewing.
+                    <p className="text-xs text-muted-foreground">
+                      Your recovery phrase is stored securely. Ensure you are in a private location.
                     </p>
                     <Button 
+                      size="sm"
                       variant="outline" 
                       onClick={handleShowSeedPhrase}
                       data-testid="button-show-seed-phrase"
                     >
                       <Eye className="mr-2 h-4 w-4" />
-                      I understand, show recovery phrase
+                      Show Recovery Phrase
                     </Button>
                   </>
                 ) : (
                   <>
-                    <p className="text-sm text-muted-foreground">
-                      Are you absolutely sure? This should only be viewed for backup purposes.
+                    <p className="text-xs text-muted-foreground">
+                      Are you sure? Only view for backup purposes.
                     </p>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <Button 
+                        size="sm"
                         variant="outline" 
                         onClick={() => setSeedPhraseConfirmed(false)}
                       >
                         Cancel
                       </Button>
                       <Button 
+                        size="sm"
                         variant="destructive" 
                         onClick={handleShowSeedPhrase}
                         data-testid="button-confirm-show-seed"
                       >
                         <Eye className="mr-2 h-4 w-4" />
-                        Show Recovery Phrase
+                        Confirm
                       </Button>
                     </div>
                   </>
                 )}
               </div>
             ) : (
-              <div className="space-y-4">
-                <div className="grid grid-cols-3 gap-2 rounded-lg bg-muted/50 p-4">
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 rounded-lg bg-muted/50 p-3">
                   {seedWords.map((word, index) => (
-                    <div key={index} className="flex items-center gap-2 rounded-md bg-background p-2">
+                    <div key={index} className="flex items-center gap-1.5 rounded-md bg-background px-2 py-1.5">
                       <span className="text-xs text-muted-foreground w-4">{index + 1}.</span>
-                      <span className="font-mono text-sm">{word}</span>
+                      <span className="font-mono text-xs">{word}</span>
                     </div>
                   ))}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Button 
+                    size="sm"
                     variant="outline" 
                     onClick={() => {
                       setShowSeedPhrase(false);
@@ -689,10 +702,11 @@ export default function Settings() {
                     data-testid="button-hide-seed-phrase"
                   >
                     <EyeOff className="mr-2 h-4 w-4" />
-                    Hide Recovery Phrase
+                    Hide
                   </Button>
                   {!backupVerified && (
                     <Button 
+                      size="sm"
                       onClick={startVerifyBackup}
                       data-testid="button-verify-backup"
                     >
@@ -715,69 +729,74 @@ export default function Settings() {
         {/* Private Key Section - Soft Wallet Only */}
         {walletMode === "soft_wallet" && (
           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Key className="h-5 w-5" />
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base md:text-lg">
+                <div className="p-2 rounded-lg bg-destructive/10">
+                  <Key className="h-4 w-4 text-destructive" />
+                </div>
                 Private Key
               </CardTitle>
-              <CardDescription>Your EVM private key for advanced use</CardDescription>
             </CardHeader>
             <CardContent>
               {!showPrivateKey ? (
-                <div className="space-y-4">
-                  <Alert variant="destructive">
+                <div className="space-y-3">
+                  <Alert variant="destructive" className="border-destructive/30 bg-destructive/5">
                     <AlertTriangle className="h-4 w-4" />
-                    <AlertTitle>Warning</AlertTitle>
-                    <AlertDescription>
-                      Never share your private key with anyone. Anyone with this key can access your funds.
+                    <AlertTitle className="text-sm">Critical Warning</AlertTitle>
+                    <AlertDescription className="text-xs">
+                      Never share your private key. Anyone with it can access your funds.
                     </AlertDescription>
                   </Alert>
                   
                   {!privateKeyConfirmed ? (
                     <>
-                      <p className="text-sm text-muted-foreground">
-                        Your private key should only be exported for advanced use cases like importing into other wallets.
+                      <p className="text-xs text-muted-foreground">
+                        Only export for advanced use cases like importing into other wallets.
                       </p>
                       <Button 
+                        size="sm"
                         variant="outline"
                         onClick={handleShowPrivateKey}
                         data-testid="button-understand-private-key"
                       >
                         <Eye className="mr-2 h-4 w-4" />
-                        I understand, show private key
+                        Show Private Key
                       </Button>
                     </>
                   ) : (
                     <>
-                      <p className="text-sm text-muted-foreground">
-                        Are you absolutely sure? This key controls all your EVM chain funds.
+                      <p className="text-xs text-muted-foreground">
+                        Are you sure? This key controls all your EVM funds.
                       </p>
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
                         <Button 
+                          size="sm"
                           variant="outline" 
                           onClick={() => setPrivateKeyConfirmed(false)}
                         >
                           Cancel
                         </Button>
                         <Button 
+                          size="sm"
                           variant="destructive" 
                           onClick={handleShowPrivateKey}
                           data-testid="button-confirm-show-private-key"
                         >
                           <Eye className="mr-2 h-4 w-4" />
-                          Show Private Key
+                          Confirm
                         </Button>
                       </div>
                     </>
                   )}
                 </div>
               ) : (
-                <div className="space-y-4">
-                  <div className="rounded-lg bg-muted/50 p-4 break-all">
-                    <p className="font-mono text-sm">{privateKey}</p>
+                <div className="space-y-3">
+                  <div className="rounded-lg bg-muted/50 p-3 break-all">
+                    <p className="font-mono text-xs">{privateKey}</p>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Button 
+                      size="sm"
                       variant="outline" 
                       onClick={() => {
                         setShowPrivateKey(false);
@@ -786,9 +805,10 @@ export default function Settings() {
                       data-testid="button-hide-private-key"
                     >
                       <EyeOff className="mr-2 h-4 w-4" />
-                      Hide Private Key
+                      Hide
                     </Button>
                     <Button 
+                      size="sm"
                       variant="outline"
                       onClick={() => {
                         navigator.clipboard.writeText(privateKey);
@@ -809,31 +829,33 @@ export default function Settings() {
           </Card>
         )}
 
-        {/* Danger Zone - Hidden for soft wallet, can be enabled later if needed */}
+        {/* Danger Zone - Hidden for soft wallet */}
         {walletMode !== "soft_wallet" && (
-          <Card className="border-destructive/50">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-destructive">
-                <Trash2 className="h-5 w-5" />
-                Danger Zone
+          <Card className="border-destructive/30">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base md:text-lg">
+                <div className="p-2 rounded-lg bg-destructive/10">
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </div>
+                <span className="text-destructive">Danger Zone</span>
               </CardTitle>
-              <CardDescription>Irreversible actions that affect your wallet</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">Delete Wallet</p>
-                  <p className="text-sm text-muted-foreground">
-                    Remove all wallet data. Requires PIN confirmation.
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">Delete Wallet</p>
+                  <p className="text-xs text-muted-foreground">
+                    Remove all data. Requires PIN.
                   </p>
                 </div>
                 <Button 
+                  size="sm"
                   variant="destructive" 
                   onClick={() => setShowResetDialog(true)}
                   data-testid="button-delete-wallet"
                 >
                   <Trash2 className="mr-2 h-4 w-4" />
-                  Delete Wallet
+                  Delete
                 </Button>
               </div>
             </CardContent>
