@@ -202,7 +202,7 @@ export async function fetchTopAssets(limit: number = 50): Promise<TopAsset[]> {
       ...asset,
       currentPrice: prices[asset.symbol] || FALLBACK_PRICES[asset.symbol] || 0,
       priceChangePercentage24h: 0,
-      image: "",
+      image: asset.image || "",
     }));
 
     cachedTopAssets = assets;
@@ -245,6 +245,6 @@ function getFallbackTopAssets(limit: number): TopAsset[] {
     ...asset,
     currentPrice: fallbackPrices[asset.symbol] || 0,
     priceChangePercentage24h: 0,
-    image: "",
+    image: asset.image || "",
   }));
 }

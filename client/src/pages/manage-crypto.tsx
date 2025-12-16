@@ -613,14 +613,18 @@ export default function ManageCrypto() {
                           <img
                             src={asset.image}
                             alt={asset.name}
-                            className="h-8 w-8 rounded-full"
+                            className="h-8 w-8 rounded-full bg-muted"
                             data-testid={`img-asset-${asset.id}`}
+                            onError={(e) => {
+                              const target = e.target as HTMLImageElement;
+                              target.style.display = 'none';
+                              target.nextElementSibling?.classList.remove('hidden');
+                            }}
                           />
-                        ) : (
-                          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-xs font-semibold">
-                            {asset.symbol.slice(0, 2)}
-                          </div>
-                        )}
+                        ) : null}
+                        <div className={`flex h-8 w-8 items-center justify-center rounded-full bg-muted text-xs font-semibold ${asset.image ? 'hidden' : ''}`}>
+                          {asset.symbol.slice(0, 2).toUpperCase()}
+                        </div>
                         <div className="flex flex-col">
                           <span className="font-medium" data-testid={`text-asset-name-${asset.id}`}>
                             {asset.name}
