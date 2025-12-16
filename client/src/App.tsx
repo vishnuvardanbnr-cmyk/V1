@@ -8,7 +8,6 @@ import { Shield } from "lucide-react";
 import { ThemeProvider } from "@/lib/theme-context";
 import { WalletProvider } from "@/lib/wallet-context";
 import { AppSidebar } from "@/components/app-sidebar";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { HardwareStatus } from "@/components/hardware-status";
 import { PinModal } from "@/components/pin-modal";
 import { MobileFooter } from "@/components/mobile-footer";
@@ -63,10 +62,7 @@ function App() {
                       <Shield className="h-5 w-5 text-primary" />
                       <span className="font-semibold text-lg">VaultKey</span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <HardwareStatus />
-                      <ThemeToggle />
-                    </div>
+                    <HardwareStatus />
                   </header>
                   <main className="flex-1 overflow-auto pb-28 md:pb-0">
                     <Router />
