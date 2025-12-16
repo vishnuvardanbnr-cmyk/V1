@@ -245,6 +245,7 @@ export default function ManageCrypto() {
           </p>
         </div>
 
+        {walletMode !== "hard_wallet" && (
         <Card>
           <CardHeader className="pb-4">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -534,6 +535,7 @@ export default function ManageCrypto() {
             })()}
           </CardContent>
         </Card>
+        )}
 
         {!isChainSpecific && walletMode === "hard_wallet" && (
         <Card>

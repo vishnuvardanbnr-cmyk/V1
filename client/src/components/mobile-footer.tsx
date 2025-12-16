@@ -7,7 +7,8 @@ import {
   Settings, 
   Coins,
   Link2,
-  Layers
+  Layers,
+  Users
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useWallet } from "@/lib/wallet-context";
@@ -31,6 +32,7 @@ export function MobileFooter() {
 
   const hardWalletNavItems: NavItem[] = [
     { label: "Dashboard", href: "/", icon: <LayoutDashboard className="h-5 w-5" /> },
+    { label: "Accounts", href: "/chains", icon: <Users className="h-5 w-5" /> },
     { label: "Settings", href: "/settings", icon: <Settings className="h-5 w-5" /> },
     { label: "Manage", href: "/manage-crypto", icon: <Coins className="h-5 w-5" /> },
   ];

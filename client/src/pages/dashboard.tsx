@@ -1553,8 +1553,8 @@ export default function Dashboard() {
                   );
                 })}
 
-              {/* Custom Tokens for this wallet */}
-              {customTokens
+              {/* Custom Tokens for this wallet - only show for soft wallet */}
+              {walletMode !== "hard_wallet" && customTokens
                 .filter(t => t.chainId === selectedChain.symbol && (!t.walletId || t.walletId === selectedWallet.id))
                 .map((token) => {
                   const balance = customTokenBalances[token.id] || "0";
@@ -1589,7 +1589,8 @@ export default function Dashboard() {
                   );
                 })}
 
-              {/* Add Custom Token Button */}
+              {/* Add Custom Token Button - only show for soft wallet */}
+              {walletMode !== "hard_wallet" && (
               <Card className="hover-elevate cursor-pointer" data-testid="card-add-custom-token">
                 <Link href={`/manage-crypto?chain=${selectedChain.symbol}&wallet=${selectedWallet.id}`}>
                   <CardContent className="p-4">
@@ -1612,6 +1613,7 @@ export default function Dashboard() {
                   </CardContent>
                 </Link>
               </Card>
+              )}
             </div>
             ) : null}
           </div>
