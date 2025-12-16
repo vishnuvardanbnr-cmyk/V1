@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { Mnemonic, HDNodeWallet } from "ethers";
 import { 
   Shield, 
   Lock, 
@@ -77,9 +78,26 @@ export default function Settings() {
   const [verifyInputs, setVerifyInputs] = useState<string[]>(["", "", ""]);
   const [verifyError, setVerifyError] = useState("");
   const [backupVerified, setBackupVerified] = useState(false);
+  const [showPrivateKey, setShowPrivateKey] = useState(false);
+  const [privateKeyConfirmed, setPrivateKeyConfirmed] = useState(false);
 
-  const seedPhrase: string = "";
+  // Get seed phrase from soft wallet
+  const seedPhrase: string = walletMode === "soft_wallet" ? (softWallet.getSeedPhrase() || "") : "";
   const seedWords: string[] = useMemo(() => seedPhrase ? seedPhrase.split(" ") : [], [seedPhrase]);
+  
+  // Get private key from seed phrase (for EVM chains)
+  const privateKey: string = useMemo(() => {
+    if (walletMode === "soft_wallet" && showPrivateKey && seedPhrase) {
+      try {
+        const mnemonic = Mnemonic.fromPhrase(seedPhrase);
+        const hdNode = HDNodeWallet.fromMnemonic(mnemonic, "m/44'/60'/0'/0/0");
+        return hdNode.privateKey;
+      } catch {
+        return "";
+      }
+    }
+    return "";
+  }, [walletMode, showPrivateKey, seedPhrase]);
 
   const handleChangePin = () => {
     toast({
@@ -377,6 +395,103 @@ export default function Settings() {
             )}
           </CardContent>
         </Card>
+
+        {/* Private Key Section - Soft Wallet Only */}
+        {walletMode === "soft_wallet" && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Key className="h-5 w-5" />
+                Private Key
+              </CardTitle>
+              <CardDescription>Your EVM private key for advanced use</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {!showPrivateKey ? (
+                <div className="space-y-4">
+                  <Alert variant="destructive">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertTitle>Warning</AlertTitle>
+                    <AlertDescription>
+                      Never share your private key with anyone. Anyone with this key can access your funds.
+                    </AlertDescription>
+                  </Alert>
+                  
+                  {!privateKeyConfirmed ? (
+                    <>
+                      <p className="text-sm text-muted-foreground">
+                        Your private key should only be exported for advanced use cases like importing into other wallets.
+                      </p>
+                      <Button 
+                        variant="outline"
+                        onClick={() => setPrivateKeyConfirmed(true)}
+                        data-testid="button-understand-private-key"
+                      >
+                        <Eye className="mr-2 h-4 w-4" />
+                        I understand, show private key
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-sm text-muted-foreground">
+                        Are you absolutely sure? This key controls all your EVM chain funds.
+                      </p>
+                      <div className="flex gap-2">
+                        <Button 
+                          variant="outline" 
+                          onClick={() => setPrivateKeyConfirmed(false)}
+                        >
+                          Cancel
+                        </Button>
+                        <Button 
+                          variant="destructive" 
+                          onClick={() => setShowPrivateKey(true)}
+                          data-testid="button-confirm-show-private-key"
+                        >
+                          <Eye className="mr-2 h-4 w-4" />
+                          Show Private Key
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="rounded-lg bg-muted/50 p-4 break-all">
+                    <p className="font-mono text-sm">{privateKey}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button 
+                      variant="outline" 
+                      onClick={() => {
+                        setShowPrivateKey(false);
+                        setPrivateKeyConfirmed(false);
+                      }}
+                      data-testid="button-hide-private-key"
+                    >
+                      <EyeOff className="mr-2 h-4 w-4" />
+                      Hide Private Key
+                    </Button>
+                    <Button 
+                      variant="outline"
+                      onClick={() => {
+                        navigator.clipboard.writeText(privateKey);
+                        toast({
+                          title: "Copied",
+                          description: "Private key copied to clipboard",
+                          duration: 2000,
+                        });
+                      }}
+                      data-testid="button-copy-private-key"
+                    >
+                      Copy
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         <Card className="border-destructive/50">
           <CardHeader>
