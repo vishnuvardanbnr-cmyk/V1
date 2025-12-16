@@ -25,7 +25,7 @@ export function MobileFooter() {
   const { walletMode, setWalletMode } = useWallet();
 
   const softWalletNavItems: NavItem[] = [
-    { label: "Chains", href: "/chains", icon: <Layers className="h-5 w-5" /> },
+    { label: "Chains", href: "/", icon: <Layers className="h-5 w-5" /> },
     { label: "DApps", href: "/dapps", icon: <Link2 className="h-5 w-5" /> },
     { label: "Settings", href: "/settings", icon: <Settings className="h-5 w-5" /> },
   ];
