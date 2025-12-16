@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
+import { Capacitor } from "@capacitor/core";
 import { 
   ArrowUpRight, 
   ArrowDownLeft, 
@@ -91,6 +92,119 @@ interface GasEstimate {
   error?: string;
 }
 
+// RPC endpoints for client-side gas estimation (mobile)
+const RPC_ENDPOINTS: Record<string, string> = {
+  'chain-0': 'https://eth.llamarpc.com',
+  'chain-3': 'https://bsc-dataseed1.binance.org',
+  'chain-4': 'https://polygon-rpc.com',
+  'chain-5': 'https://arb1.arbitrum.io/rpc',
+  'chain-6': 'https://api.avax.network/ext/bc/C/rpc',
+};
+
+const DEFAULT_GAS_LIMITS: Record<string, number> = {
+  'chain-0': 21000,
+  'chain-1': 250,
+  'chain-2': 5000,
+  'chain-3': 21000,
+  'chain-4': 21000,
+  'chain-5': 21000,
+  'chain-6': 21000,
+  'chain-8': 0,
+};
+
+const TOKEN_GAS_LIMITS: Record<string, number> = {
+  'chain-0': 65000,
+  'chain-3': 65000,
+  'chain-4': 65000,
+  'chain-5': 65000,
+  'chain-6': 65000,
+};
+
+async function fetchClientSideGasEstimate(chainId: string, isNative: boolean): Promise<GasEstimate> {
+  const chainSymbols: Record<string, string> = {
+    'chain-0': 'ETH',
+    'chain-1': 'BTC',
+    'chain-2': 'SOL',
+    'chain-3': 'BNB',
+    'chain-8': 'TRX',
+  };
+  const symbol = chainSymbols[chainId] || 'ETH';
+  
+  // Non-EVM chains have static fees
+  const nonEvmFees: Record<string, { fee: string; unit: string; gwei: string }> = {
+    'chain-1': { fee: '0.00001', unit: 'BTC', gwei: 'N/A' },
+    'chain-2': { fee: '0.000005', unit: 'SOL', gwei: 'N/A' },
+    'chain-8': { fee: '0', unit: 'TRX', gwei: 'N/A' },
+  };
+  
+  if (nonEvmFees[chainId]) {
+    return {
+      gasPrice: '0',
+      gasPriceGwei: nonEvmFees[chainId].gwei,
+      estimatedGas: '0',
+      estimatedFee: nonEvmFees[chainId].fee,
+      estimatedFeeUsd: null,
+      symbol: nonEvmFees[chainId].unit,
+    };
+  }
+  
+  // For EVM chains, fetch gas price from RPC
+  const rpcUrl = RPC_ENDPOINTS[chainId];
+  if (!rpcUrl) {
+    return {
+      gasPrice: '0',
+      gasPriceGwei: '20',
+      estimatedGas: '21000',
+      estimatedFee: '0.00042',
+      estimatedFeeUsd: null,
+      symbol,
+      error: 'No RPC endpoint available',
+    };
+  }
+  
+  try {
+    const response = await fetch(rpcUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        method: 'eth_gasPrice',
+        params: [],
+        id: 1,
+      }),
+    });
+    
+    const data = await response.json();
+    const gasPriceWei = BigInt(data.result);
+    const gasPriceGwei = (Number(gasPriceWei) / 1e9).toFixed(2);
+    const gasLimit = isNative 
+      ? (DEFAULT_GAS_LIMITS[chainId] || 21000)
+      : (TOKEN_GAS_LIMITS[chainId] || 65000);
+    const estimatedFeeWei = gasPriceWei * BigInt(gasLimit);
+    const estimatedFee = (Number(estimatedFeeWei) / 1e18).toFixed(6);
+    
+    return {
+      gasPrice: gasPriceWei.toString(),
+      gasPriceGwei,
+      estimatedGas: gasLimit.toString(),
+      estimatedFee,
+      estimatedFeeUsd: null,
+      symbol,
+    };
+  } catch (error) {
+    console.error('[GasEstimate] Client-side fetch failed:', error);
+    return {
+      gasPrice: '0',
+      gasPriceGwei: '20',
+      estimatedGas: '21000',
+      estimatedFee: '0.00042',
+      estimatedFeeUsd: null,
+      symbol,
+      error: 'Failed to fetch gas price',
+    };
+  }
+}
+
 function SendTab({ chains, wallets, initialChainId, initialTokenId }: { chains: Chain[]; wallets: Wallet[]; initialChainId?: string; initialTokenId?: string }) {
   const { setShowPinModal, setPinAction, setPendingTransaction, topAssets, enabledAssetIds } = useWallet();
   const [selectedChainId, setSelectedChainId] = useState<string>(initialChainId || "");
@@ -108,10 +222,16 @@ function SendTab({ chains, wallets, initialChainId, initialTokenId }: { chains: 
   const selectedToken = tokenOptions.find(t => t.id === selectedTokenId) || tokenOptions[0];
 
   const isNativeToken = selectedToken?.isNative ?? true;
+  const isMobile = Capacitor.isNativePlatform();
   
   const { data: gasEstimate, isLoading: gasLoading } = useQuery<GasEstimate>({
-    queryKey: ["/api/gas-estimate", selectedChainId, isNativeToken],
+    queryKey: ["/api/gas-estimate", selectedChainId, isNativeToken, isMobile],
     queryFn: async () => {
+      // On mobile, use client-side gas estimation (no backend available)
+      if (isMobile) {
+        return fetchClientSideGasEstimate(selectedChainId, isNativeToken);
+      }
+      // On desktop, use backend API
       const response = await fetch(`/api/gas-estimate?chainId=${selectedChainId}&isNative=${isNativeToken}`);
       return response.json();
     },
