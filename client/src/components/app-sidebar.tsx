@@ -97,8 +97,8 @@ export function AppSidebar() {
             <Shield className="h-6 w-6 text-primary-foreground" />
           </div>
           <div className="flex flex-col">
-            <span className="text-lg font-semibold">SecureVault</span>
-            <span className="text-xs text-muted-foreground">Hardware Wallet</span>
+            <span className="text-lg font-semibold">VaultKey</span>
+            <span className="text-xs text-muted-foreground">Crypto Wallet</span>
           </div>
         </div>
 

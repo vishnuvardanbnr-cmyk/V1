@@ -1323,76 +1323,100 @@ export default function Dashboard() {
                           <Plus className="h-4 w-4" />
                         </Button>
                       </DialogTrigger>
-                      <DialogContent>
-                        <DialogHeader>
-                          <DialogTitle>Create {selectedChain.name} Wallet</DialogTitle>
-                          <DialogDescription>
+                      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+                        <DialogHeader className="pb-2">
+                          <DialogTitle className="text-base">Create {selectedChain.name} Wallet</DialogTitle>
+                          <DialogDescription className="text-xs">
                             Create a new wallet for {selectedChain.name}.
                           </DialogDescription>
                         </DialogHeader>
-                        <div className="py-4 space-y-4">
+                        <div className="py-2 space-y-3">
                           <div>
-                            <Label htmlFor="wallet-label">Wallet Label (optional)</Label>
+                            <Label htmlFor="wallet-label" className="text-sm">Wallet Label (optional)</Label>
                             <Input
                               id="wallet-label"
                               placeholder="e.g., Savings, Trading, DeFi"
                               value={newWalletLabel}
                               onChange={(e) => setNewWalletLabel(e.target.value)}
-                              className="mt-2"
+                              className="mt-1.5 h-9"
                               data-testid="input-wallet-label"
                             />
                           </div>
-                          <div className="space-y-3">
-                            <Label>Wallet Type</Label>
+                          <div className="space-y-2">
+                            <Label className="text-sm">Wallet Type</Label>
                             <RadioGroup 
                               value={walletCreationType} 
                               onValueChange={(val) => setWalletCreationType(val as "derive" | "new-seed")}
                               className="space-y-2"
                             >
-                              <div className="flex items-start gap-3 p-3 rounded-md border">
+                              <div className="flex items-start gap-2.5 p-2.5 rounded-md border">
                                 <RadioGroupItem value="derive" id="derive" className="mt-0.5" data-testid="radio-derive" />
-                                <div className="flex-1">
-                                  <Label htmlFor="derive" className="font-medium cursor-pointer">Derive from existing seed</Label>
-                                  <p className="text-sm text-muted-foreground mt-1">
+                                <div className="flex-1 min-w-0">
+                                  <Label htmlFor="derive" className="text-sm font-medium cursor-pointer">Derive from existing seed</Label>
+                                  <p className="text-xs text-muted-foreground mt-0.5">
                                     Uses your main seed phrase with a new account index.
                                   </p>
                                 </div>
                               </div>
-                              <div className="flex items-start gap-3 p-3 rounded-md border">
+                              <div className="flex items-start gap-2.5 p-2.5 rounded-md border">
                                 <RadioGroupItem value="new-seed" id="new-seed" className="mt-0.5" data-testid="radio-new-seed" />
-                                <div className="flex-1">
-                                  <Label htmlFor="new-seed" className="font-medium cursor-pointer">Generate new seed phrase</Label>
-                                  <p className="text-sm text-muted-foreground mt-1">
+                                <div className="flex-1 min-w-0">
+                                  <Label htmlFor="new-seed" className="text-sm font-medium cursor-pointer">Generate new seed phrase</Label>
+                                  <p className="text-xs text-muted-foreground mt-0.5">
                                     Creates a completely independent wallet with its own seed phrase.
                                   </p>
                                 </div>
                               </div>
                             </RadioGroup>
                             {walletCreationType === "new-seed" && (
-                              <div className="pt-2">
-                                <Label htmlFor="seed-pin">PIN for new seed (min 4 characters)</Label>
-                                <Input
-                                  id="seed-pin"
-                                  type="password"
-                                  placeholder="Enter PIN to encrypt new seed"
-                                  value={seedPinInput}
-                                  onChange={(e) => setSeedPinInput(e.target.value)}
-                                  className="mt-2"
-                                  data-testid="input-seed-pin"
-                                />
+                              <div className="space-y-3 pt-2 border-t mt-3">
+                                <div>
+                                  <Label htmlFor="seed-wallet-name" className="text-sm">Wallet Name</Label>
+                                  <Input
+                                    id="seed-wallet-name"
+                                    placeholder="e.g., My Savings Wallet"
+                                    value={newWalletLabel}
+                                    onChange={(e) => setNewWalletLabel(e.target.value)}
+                                    className="mt-1.5 h-9"
+                                    data-testid="input-seed-wallet-name"
+                                  />
+                                </div>
+                                <div>
+                                  <Label htmlFor="seed-pin" className="text-sm">PIN for new seed (min 4 characters)</Label>
+                                  <Input
+                                    id="seed-pin"
+                                    type="password"
+                                    placeholder="Enter PIN to encrypt new seed"
+                                    value={seedPinInput}
+                                    onChange={(e) => setSeedPinInput(e.target.value)}
+                                    className="mt-1.5 h-9"
+                                    data-testid="input-seed-pin"
+                                  />
+                                </div>
                               </div>
                             )}
                           </div>
                         </div>
-                        <DialogFooter>
-                          <Button variant="outline" onClick={() => {
-                            setShowCreateWalletDialog(false);
-                            setWalletCreationType("derive");
-                            setSeedPinInput("");
-                          }}>
+                        <DialogFooter className="flex-col sm:flex-row gap-2 pt-2">
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            className="w-full sm:w-auto order-2 sm:order-1"
+                            onClick={() => {
+                              setShowCreateWalletDialog(false);
+                              setWalletCreationType("derive");
+                              setSeedPinInput("");
+                            }}
+                          >
                             Cancel
                           </Button>
-                          <Button onClick={handleCreateWallet} disabled={isLoading} data-testid="button-confirm-create-wallet">
+                          <Button 
+                            size="sm"
+                            className="w-full sm:w-auto order-1 sm:order-2"
+                            onClick={handleCreateWallet} 
+                            disabled={isLoading} 
+                            data-testid="button-confirm-create-wallet"
+                          >
                             {isLoading ? "Creating..." : "Create Wallet"}
                           </Button>
                         </DialogFooter>
@@ -1553,7 +1577,7 @@ export default function Dashboard() {
                 })}
 
               {/* Custom Tokens for this wallet - only show for soft wallet */}
-              {walletMode !== "hard_wallet" && customTokens
+              {walletMode === "soft_wallet" && customTokens
                 .filter(t => t.chainId === selectedChain.symbol && (!t.walletId || t.walletId === selectedWallet.id))
                 .map((token) => {
                   const balance = customTokenBalances[token.id] || "0";
@@ -1589,7 +1613,7 @@ export default function Dashboard() {
                 })}
 
               {/* Add Custom Token Button - only show for soft wallet */}
-              {walletMode !== "hard_wallet" && (
+              {walletMode === "soft_wallet" && (
               <Card className="hover-elevate cursor-pointer" data-testid="card-add-custom-token">
                 <Link href={`/manage-crypto?chain=${selectedChain.symbol}&wallet=${selectedWallet.id}`}>
                   <CardContent className="p-4">
